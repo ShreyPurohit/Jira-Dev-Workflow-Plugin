@@ -1,0 +1,19 @@
+{
+  "name": "jira-dev-workflow-plugin",
+  "version": "2.2.0",
+  "description": "Plan a Jira ticket, then check the finished code against the same acceptance criteria before a pull request. Uses Atlassian's hosted MCP server.",
+  "author": {
+    "name": "Shrey Purohit",
+    "url": "https://github.com/ShreyPurohit"
+  },
+  "homepage": "https://github.com/ShreyPurohit/Jira-Dev-Workflow-Plugin#readme",
+  "repository": "https://github.com/ShreyPurohit/Jira-Dev-Workflow-Plugin",
+  "license": "MIT",
+  "privacyPolicyUrl": "https://github.com/ShreyPurohit/Jira-Dev-Workflow-Plugin/blob/main/PRIVACY.md",
+  "mcpServers": {
+    "atlassian-rovo-mcp": {
+      "type": "http",
+      "url": "https://mcp.atlassian.com/v2/mcp"
+    }
+  }
+}

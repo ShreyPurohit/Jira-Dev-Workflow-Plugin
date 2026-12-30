@@ -30,6 +30,8 @@ one of the specialized flows.
 
 ## Atlassian MCP conventions
 
+Call a tool named here directly if your client already lists it; otherwise use `discover` and the matching `execute*` tool. If no Atlassian tools are available, say that Atlassian's MCP server must be connected (`https://mcp.atlassian.com/v2/mcp`) and stop.
+
 1. Call `getAccessibleAtlassianResources` first and obtain the `cloudId` for the user's Jira Cloud site. If more than one site is returned, ask which to use; do not guess.
 2. Pass that `cloudId` on every subsequent Jira tool call.
 3. Call primary tools directly: `getJiraIssue`, `transitionJiraIssue`.

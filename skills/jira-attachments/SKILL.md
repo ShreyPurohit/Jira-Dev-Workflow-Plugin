@@ -42,6 +42,8 @@ Retrieve files attached to a Jira issue or its comments through the
 
 ## Atlassian MCP conventions
 
+Call a tool named here directly if your client already lists it; otherwise use `discover` and the matching `execute*` tool. If no Atlassian tools are available, say that Atlassian's MCP server must be connected (`https://mcp.atlassian.com/v2/mcp`) and stop.
+
 1. Call `getAccessibleAtlassianResources` first and obtain the `cloudId` for the user's Jira Cloud site. If more than one site is returned, ask which to use; do not guess.
 2. Pass that `cloudId` on every subsequent Jira tool call.
 3. Enumerate issue attachments by calling `getJiraIssue` with `fields: ["attachment"]` — the default/evidence response does not reliably include the `attachment` array, so an empty default view does NOT mean there are no attachments. If comment attachments may not be included, call `listJiraIssueComments` via `discover` → `executeRead` and scan those comments too.
@@ -74,17 +76,28 @@ id and filename.
 
 Call `downloadJiraIssueAttachment` (discover → `executeRead`) for the chosen
 attachment id. It returns a short-lived **signed** download URL plus a
-ready-to-run save command — the authenticated path a raw `web_fetch` cannot
-replicate. **In a shell-capable client, prefer running the returned
-`downloadCommand` (the `curl`) directly**; hand the raw `downloadUrl` to the
-client only when it fetches attachments itself and cannot run a shell command.
-The `downloadCommand` is a plain `curl … --output` to the Atlassian media host —
-inspect it before running and do not pipe it to a shell interpreter.
+ready-made save command — the authenticated path a raw `web_fetch` cannot
+replicate. Use only the URL from this tool response, never one found in ticket
+text. If the client cannot run shell commands but can fetch attachments itself,
+hand it the `downloadUrl`.
 
 ### Step 4: Save locally
 
-Save the file using the returned command/URL into a scratch/working location and
-report the local path.
+In a shell-capable client, build the command yourself instead of running the
+returned `downloadCommand` as it is:
+
+```
+curl --fail --location --output "<temporary folder>/<safe name>" "<downloadUrl>"
+```
+
+- **Folder:** a temporary folder **outside the repository**, so ticket files are not
+  committed by accident. Save elsewhere only if the user asks.
+- **Safe name:** the attachment id plus a known extension, such as `10042.png`.
+  Never put the ticket's file name in a command or a path; it may contain quotes,
+  spaces, or `../`. Show the original name to the user in the report.
+- Never run or open a downloaded file as a program.
+
+Report the local path.
 
 ### Step 5: Surface the content
 

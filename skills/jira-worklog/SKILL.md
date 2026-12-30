@@ -27,6 +27,8 @@ Jira UI. This skill owns worklog (time-tracking) entries.
 
 ## Atlassian MCP conventions
 
+Call a tool named here directly if your client already lists it; otherwise use `discover` and the matching `execute*` tool. If no Atlassian tools are available, say that Atlassian's MCP server must be connected (`https://mcp.atlassian.com/v2/mcp`) and stop.
+
 1. Call `getAccessibleAtlassianResources` first and obtain the `cloudId` for the user's Jira Cloud site. If more than one site is returned, ask which to use; do not guess.
 2. Pass that `cloudId` on every subsequent Jira tool call.
 3. Create a worklog via `addOrEditJiraIssueWorklog`, reached at runtime through the v2 deferred-tool path (`discover` → `executeWrite`) like other write tools. Default to **add / create a new entry**. Never edit an existing worklog unless the user explicitly asks to edit one; if the tool schema makes add vs edit ambiguous, resolve the create path before writing.
@@ -36,7 +38,7 @@ Jira UI. This skill owns worklog (time-tracking) entries.
 ### Step 1: Parse the request
 
 Extract: issue key, time spent, optional worklog comment, optional start
-date/time. Infer the issue key from the current branch (`feat/<KEY>-slug`) only
+date/time. Infer the issue key from the current branch name only
 when the user omits it and a branch key is unambiguous; otherwise ask.
 
 ### Step 2: Normalise the duration
@@ -97,6 +99,8 @@ Report the entry, and the running total if the response returns it:
 - **Issue not found** → report the key that failed; do not guess a different key.
 - **Worklog disabled on the project / permission error** → relay the Jira error,
   do not retry silently.
+- **Timeout or unclear result** → check the existing entries with
+  `listJiraIssueWorklogs` before trying again, so time is not logged twice.
 - **Ambiguous time** → ask for a concrete duration rather than assuming one.
 
 ## Example

@@ -4,6 +4,23 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.2.0] - Unreleased
+
+### Added
+
+- Plan to review: `jira-plan` numbers the criteria and can save them to a file the user chooses. `jira-review-prep` checks the diff against the same list, reports criteria that changed since planning, and names the file that meets each one.
+- Tests that need no Jira site: a fake Jira MCP server, 12 agent scenarios, text checks, and a GitHub Actions workflow.
+- Claude Code manifest (`.claude-plugin/plugin.json`).
+
+### Changed
+
+- `jira-branch`: follows the repository's existing branch names, uses `fix/` for bugs by default, and always names the starting branch.
+- `jira-attachments`: the agent builds the download command itself, uses a safe file name, and saves outside the repository.
+- Skills that build on another skill now include short fallback steps, so they also work when installed alone.
+- All skills call a tool directly when the client lists it, and say so when Atlassian's server is not connected.
+- Comments and worklogs: the agent checks for an existing entry before retrying after a timeout.
+- README: opens with the plan-to-review workflow and an example.
+
 ## [2.1.2] - Unreleased
 
 Correctness and safety fixes. No new features.

@@ -11,11 +11,12 @@ Read, summarize, and search Jira issues through natural language.
 
 ## Atlassian MCP conventions
 
+Call a tool named here directly if your client already lists it; otherwise use `discover` and the matching `execute*` tool. If no Atlassian tools are available, say that Atlassian's MCP server must be connected (`https://mcp.atlassian.com/v2/mcp`) and stop.
+
 1. Call `getAccessibleAtlassianResources` first and obtain the `cloudId` for the user's Jira Cloud site. If more than one site is returned, ask which to use; do not guess.
 2. Pass that `cloudId` on every subsequent Jira tool call.
 3. Call primary tools directly: `getJiraIssue`, `searchJiraIssuesUsingJql`.
-4. For deferred operations, use `discover` then `executeRead` / `executeWrite` / `executeDestructive`.
-5. Never embed credentials or Authorization headers in plugin files, tool arguments you invent, or Jira comments.
+4. Never embed credentials or Authorization headers in plugin files, tool arguments you invent, or Jira comments.
 
 ## When to use
 

@@ -44,6 +44,8 @@ Try natural-language prompts in your Agent Plugin client to verify the Plugin wo
 
 ```
 ├── plugin.json              # Agent Plugin manifest
+├── .claude-plugin/          # Manifest for Claude Code (keep the version equal)
+├── tests/                   # Fake Jira server, scenarios, and text checks
 ├── mcp.json                 # MCP server configuration
 ├── README.md                # User-facing documentation
 ├── CHANGELOG.md             # Release notes and version history
@@ -137,6 +139,17 @@ Response: expected output
 - Does it preserve the Plugin's safety model (confirmation for writes, no invented data)?
 
 ## Testing
+
+You do not need a Jira site. Run both commands before every pull request (Node.js
+22 or later, nothing to install):
+
+```bash
+node tests/check.mjs
+node --test tests/harness.test.mjs
+```
+
+If you changed a skill's behaviour, also run the agent scenarios described in
+[tests/README.md](tests/README.md).
 
 Before submitting changes, test the following:
 

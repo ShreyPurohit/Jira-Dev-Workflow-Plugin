@@ -30,6 +30,8 @@ General Jira issue searching or listing without sprint context belongs to
 
 ## Atlassian MCP conventions
 
+Call a tool named here directly if your client already lists it; otherwise use `discover` and the matching `execute*` tool. If no Atlassian tools are available, say that Atlassian's MCP server must be connected (`https://mcp.atlassian.com/v2/mcp`) and stop.
+
 1. Call `getAccessibleAtlassianResources` first and obtain the `cloudId` for the user's Jira Cloud site. If more than one site is returned, ask which to use; do not guess.
 2. Pass that `cloudId` on every subsequent Jira tool call.
 3. Prefer `searchJiraIssuesUsingJql` with `sprint in openSprints()`. If that JQL is unsupported, use `discover` then `executeRead` for `getJiraBoardSprintData` or `listJiraBoardSprints` after the user confirms the board or project.
@@ -49,12 +51,12 @@ When the user asks about their own work in the current sprint:
 
 **In Progress (2)**
 - PROJ-123 — Fix login page CSS [High]
-- PROJ-456 — Add retry logic to API client [Medium]
+- PROJ-456 — Add retry logic to API client
 
 **To Do (3)**
-- PROJ-789 — Write unit tests for auth module [Medium]
-- PROJ-101 — Update README with API docs [Low]
-- PROJ-102 — Migrate config to env vars [Low]
+- PROJ-789 — Write unit tests for auth module
+- PROJ-101 — Update README with API docs
+- PROJ-102 — Migrate config to env vars
 
 **Done (1)**
 - PROJ-050 — Remove deprecated endpoints ✓
@@ -75,7 +77,7 @@ When the user asks about the full sprint or team:
 
 **In Progress:**
 - PROJ-123 — Fix login page CSS (Alice) [High]
-- PROJ-456 — Add retry logic (Bob) [Medium]
+- PROJ-456 — Add retry logic (Bob)
 ...
 
 **Blocked/Flagged:**

@@ -41,9 +41,11 @@ creation, and it does not create branches or link Git work to Jira.
 
 ## Atlassian MCP conventions
 
+Call a tool named here directly if your client already lists it; otherwise use `discover` and the matching `execute*` tool. If no Atlassian tools are available, say that Atlassian's MCP server must be connected (`https://mcp.atlassian.com/v2/mcp`) and stop.
+
 1. Call `getAccessibleAtlassianResources` first and obtain the `cloudId` for the user's Jira Cloud site. If more than one site is returned, ask which to use; do not guess.
 2. Pass that `cloudId` on every subsequent Jira tool call.
-3. Coordinate writes through `jira-comment` (add-only comments) and `jira-update-status` (destination matching).
+3. Coordinate writes through `jira-comment` (add-only comments) and `jira-update-status` (destination matching). If `jira-update-status` is not installed: list transitions with `listJiraIssueTransitions`, match the destination status exactly (ask if several fit), confirm with the user, call `transitionJiraIssue`, then re-read the issue. If `jira-comment` is not installed: show the comment, get confirmation, then call `addOrEditJiraIssueComment` without a comment ID.
 
 ## How to respond
 

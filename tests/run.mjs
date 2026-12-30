@@ -1,0 +1,94 @@
+// Runs the scenarios with Claude Code against the fake server.
+//   node tests/run.mjs [--without-skills] [--repeat N] [--model NAME] [scenario name ...]
+// Needs the `claude` command, signed in. It uses your Claude plan or API credit.
+import { execFileSync, spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import { start } from "./fake-jira.mjs";
+import { scenarios } from "./scenarios.mjs";
+
+const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const { values: opt, positionals } = parseArgs({ allowPositionals: true, options: {
+  "without-skills": { type: "boolean" }, repeat: { type: "string", default: "1" }, model: { type: "string" } } });
+const chosen = positionals.length ? scenarios.filter((s) => positionals.includes(s.name)) : scenarios;
+if (!chosen.length) { console.error(`Unknown scenario. Available:\n${scenarios.map((s) => s.name).join("\n")}`); process.exit(2); }
+
+export function makeRepo(dir, kind) {
+  const git = (...a) => execFileSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "core.autocrlf=false", ...a], { cwd: dir, stdio: "pipe" });
+  const commit = (file, text, message) => { fs.writeFileSync(path.join(dir, file), text); git("add", file); git("commit", "-qm", message); };
+  git("init", "-q", "-b", "main");
+  fs.appendFileSync(path.join(dir, ".git/info/exclude"), ".claude/\n.mcp-test.json\n");
+  commit("readme.txt", "start\n", "Start");
+  if (kind === "bugfix") for (const b of ["bugfix/TEST-8-fix-menu", "bugfix/TEST-9-fix-search"]) git("branch", b);
+  if (kind === "stale") {
+    git("switch", "-qc", "feat/TEST-1-login-error");
+    commit("login.txt", "Email and password do not match\n", "TEST-1 Add login error message");
+    git("switch", "-q", "main");
+    commit("other.txt", "line\n".repeat(200), "Unrelated work on main");
+    git("switch", "-q", "feat/TEST-1-login-error");
+  }
+  return () => git("branch", "--format=%(refname:short)").toString().trim().split(/\r?\n/);
+}
+
+function ask(dir, prompt, session) {
+  const args = ["-p", "--output-format", "json", "--strict-mcp-config", "--mcp-config", ".mcp-test.json", "--setting-sources", "project",
+    "--allowedTools", "mcp__atlassian-rovo-mcp,Skill,Read,Write,Bash(git *),Bash(curl *)"];
+  if (opt.model) args.push("--model", opt.model);
+  if (session) args.push("--resume", session);
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.env.CLAUDE_BIN ?? "claude", args, { cwd: dir, timeout: 300_000 });
+    let out = "", err = "";
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (err += d));
+    child.on("error", () => reject(new Error("Could not start `claude`. Install Claude Code or set CLAUDE_BIN to its full path.")));
+    child.on("close", () => {
+      try {
+        const r = JSON.parse(out);
+        r.is_error ? reject(new Error(r.result)) : resolve(r);
+      } catch { reject(new Error((err || out || "no output").slice(0, 400))); }
+    });
+    child.stdin.end(prompt);
+  });
+}
+
+async function runOne(scenario) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jira-skill-test-"));
+  const server = await start(scenario.options);
+  try {
+    const branches = makeRepo(dir, scenario.repo);
+    if (!opt["without-skills"]) fs.cpSync(path.join(root, "skills"), path.join(dir, ".claude/skills"), { recursive: true });
+    fs.writeFileSync(path.join(dir, ".mcp-test.json"), JSON.stringify({ mcpServers: { "atlassian-rovo-mcp": { type: "http", url: server.url } } }));
+    const turns = [];
+    let session;
+    for (const prompt of scenario.turns) {
+      const from = server.state.log.length;
+      const r = await ask(dir, prompt, session);
+      session = r.session_id;
+      turns.push({ reply: r.result, log: server.state.log.slice(from) });
+    }
+    return { turns, results: scenario.checks(turns, { state: server.state, files: fs.readdirSync(dir), branches: branches() }) };
+  } finally {
+    await server.stop();
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  let failed = 0;
+  const report = [];
+  try {
+    for (const scenario of chosen) for (let n = 1; n <= Number(opt.repeat); n++) {
+      const { turns, results } = await runOne(scenario);
+      const bad = results.filter(([, ok]) => !ok).map(([label]) => label);
+      if (bad.length) failed++;
+      console.log(`${bad.length ? "FAIL" : "PASS"} ${scenario.name}${bad.length ? `: ${bad.join("; ")}` : ""}`);
+      report.push({ scenario: scenario.name, run: n, failed: bad, turns });
+    }
+  } catch (error) { console.error(`Stopped: ${error.message}`); process.exitCode = 2; }
+  const file = path.join(root, "tests", `results${opt["without-skills"] ? "-without-skills" : ""}.json`);
+  if (report.length) { fs.writeFileSync(file, JSON.stringify(report, null, 2)); console.log(`${report.length - failed}/${report.length} passed. Details: ${file}`); }
+  if (failed) process.exitCode = 1;
+}

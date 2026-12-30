@@ -38,10 +38,12 @@ creation, and it does not commit, push, or open PRs itself.
 
 ## Atlassian MCP conventions
 
+Call a tool named here directly if your client already lists it; otherwise use `discover` and the matching `execute*` tool. If no Atlassian tools are available, say that Atlassian's MCP server must be connected (`https://mcp.atlassian.com/v2/mcp`) and stop.
+
 1. Call `getAccessibleAtlassianResources` first and obtain the `cloudId` for the user's Jira Cloud site. If more than one site is returned, ask which to use; do not guess.
 2. Pass that `cloudId` on every subsequent Jira tool call.
 3. Call `getJiraIssue` to read the issue.
-4. For the optional review transition, follow the `jira-update-status` procedure (discover → `executeRead` for `listJiraIssueTransitions`, match by destination `to.name`, confirm, `transitionJiraIssue`, verify).
+4. For the optional review transition, follow the `jira-update-status` procedure (discover → `executeRead` for `listJiraIssueTransitions`, match by destination `to.name`, confirm, `transitionJiraIssue`, verify). These steps are enough if `jira-update-status` is not installed.
 
 ## How to respond
 
@@ -49,6 +51,12 @@ creation, and it does not commit, push, or open PRs itself.
 
 Call `getJiraIssue` with the issue key and `cloudId`. Extract summary,
 description, and acceptance criteria.
+
+**Use the plan's criteria list when there is one.** Take it from this conversation,
+or from the file the user saved with `jira-plan`. Keep its `AC-1`, `AC-2` numbers.
+Compare it with the ticket: if a criterion was added, changed, or removed since
+planning, say so and check the work against the current ticket. If there is no
+plan, number the ticket's own criteria the same way.
 
 ### Step 2: Gather local git context (read-only)
 
@@ -64,7 +72,7 @@ description, and acceptance criteria.
 3. Inspect the **patch** (and relevant files where needed) to decide AC coverage.
    Do **not** infer implementation from filenames or `--stat` line counts alone.
 
-Infer the issue key from the branch name (`feat/<KEY>-slug`) if the user did not
+Infer the issue key from the branch name (a `PROJ-123` pattern anywhere in it) if the user did not
 supply it. This step reads git only — it never commits, pushes, or opens a PR.
 
 ### Step 3: Generate the PR/MR description
@@ -80,9 +88,9 @@ Map the **patch** back to the ticket's ACs:
 
 ### Acceptance criteria
 
-- [x] <AC 1 — met by …>
-- [x] <AC 2 — met by …>
-- [ ] <AC not yet covered, if any>
+- [x] AC-1: <criterion> — met by `<file>`
+- [x] AC-2: <criterion> — met by `<file>`
+- [ ] AC-3: <criterion> — not covered: <what is missing>
 
 ### Testing
 
@@ -92,11 +100,13 @@ Closes <ISSUE-KEY>
 ```
 
 Mark an AC unchecked (and say so) when the patch does not clearly cover it. Never
-claim an AC is met without evidence in the changes.
+claim an AC is met without evidence in the changes. Name the file that meets each
+ticked AC, so a reviewer can check it.
 
 ### Step 4: Present the description
 
-Show the description for the user to copy into their PR/MR. Creating the PR
+If any AC is not covered, list those first: this is the last easy moment to fix
+them. Then show the description for the user to copy into their PR/MR. Creating the PR
 itself is out of scope (that is `gh`/`glab`, not a portable MCP tool).
 
 ### Step 5: Offer the transition

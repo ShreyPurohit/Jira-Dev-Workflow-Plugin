@@ -1,6 +1,29 @@
 # Jira Development Workflow — Agent Plugin
 
-A task-oriented Jira development workflow plugin that sits between an AI coding agent and the Jira/Git tools it needs for day-to-day delivery work. It packages a structured workflow for reading issues, planning implementation, starting work, creating branches, linking development artifacts back to Jira, and checking sprint progress — without requiring raw API calls from the user.
+Plan a Jira ticket, then check your code against the same acceptance criteria before you open a pull request. The agent reads the ticket and its attachments, numbers the criteria, and later marks each one as met or not covered, based on your actual diff.
+
+It also covers the steps around that: starting work, branches, comments, status changes, worklogs, and sprint views. The agent is told to ask before it changes anything in Jira.
+
+### Example
+
+An illustration of the format, not a recorded session:
+
+```text
+You:    Plan PROJ-123
+Agent:  AC-1: login.txt contains "Email and password do not match"
+        AC-2: help.txt explains how to reset a password
+        From notes.txt (attached): the message is shown in red
+        Question: should the message also appear on the sign-up page?
+
+        ... you write the code ...
+
+You:    Prepare PROJ-123 for review
+Agent:  Not covered yet:
+        - [ ] AC-2: help.txt is not in this branch
+        Covered:
+        - [x] AC-1: met by login.txt
+        Testing: Not verified
+```
 
 This plugin is **workflow guidance** on top of the official Atlassian Rovo MCP v2 server. It does not replace Atlassian's MCP product; it teaches a coding agent a safe Jira Cloud delivery loop (read, plan, start work, branch, link, sprint, complete).
 
@@ -16,9 +39,10 @@ Built on the open [Agent Plugins 1.0.0](https://agent-plugins.org/specification)
 | **VS Code**             | [Agent Plugins setup](https://code.visualstudio.com/docs/agent-customization/agent-plugins) |
 | **Cursor**              | [Plugins docs](https://cursor.com/docs/plugins)                                             |
 | **GitHub Copilot**      | [About plugins](https://docs.github.com/en/copilot/concepts/agents/about-plugins)           |
+| **Claude Code**         | `claude --plugin-dir <path to your local clone>`                                            |
 | **ChatGPT / Codex**     | [OpenAI plugins](https://developers.openai.com/plugins)                                     |
 
-> **Test status:** These clients document support for this plugin format. No behaviour test results are recorded for any of them yet, so treat each one as expected to work rather than tested.
+> **Test status:** These clients document support for this plugin format. No behaviour test results are recorded for any of them yet, so treat each one as expected to work rather than tested. See [tests](tests/README.md) to run the checks yourself, without a Jira site.
 
 > **Note:** Each client discovers `plugin.json`, loads skills from `skills/`, and starts MCP servers from `mcp.json` — but the activation UX (keyword triggers, manual enable) varies per client.
 
@@ -97,6 +121,7 @@ If you get issue details back, the plugin is working.
 ```text
 jira-dev-workflow-plugin/
 ├── plugin.json                 # Agent Plugin manifest (identity + keywords)
+├── .claude-plugin/plugin.json  # The same plugin for Claude Code
 ├── mcp.json                    # MCP server configuration
 ├── README.md                   # This file
 ├── LICENSE                     # MIT license
@@ -105,6 +130,7 @@ jira-dev-workflow-plugin/
 ├── CONTRIBUTING.md             # Contributor guide
 ├── CHANGELOG.md                # Release notes
 ├── assets/logo.svg             # Plugin logo
+├── tests/                      # Fake Jira server, scenarios, and text checks
 ├── .gitignore
 ├── skills/
 │   ├── jira-read/SKILL.md          # Read/search/summarize issues
@@ -174,10 +200,10 @@ This skill reads the ticket, finds the correct transition dynamically, confirms 
 ```text
 jira-branch
       ↓
-Git branch → feat/PROJ-123-...
+Git branch → fix/PROJ-123-...
 ```
 
-This skill reads the issue summary, generates a Jira-aware branch name, checks repository safety, asks for confirmation, and creates the branch. It does not transition the Jira issue to In Progress.
+This skill reads the issue summary, generates a branch name that follows the repository's own naming, checks repository safety, asks for confirmation, and creates the branch. It does not transition the Jira issue to In Progress.
 
 ### Link development work
 
@@ -283,7 +309,7 @@ that site's `cloudId`. If multiple sites are listed, choose one explicitly.
 
 ## Version Notes
 
-The repository is currently on version **2.1.2** as defined in [plugin.json](plugin.json). Version 2.1.2 is a correctness and safety release: it adds no features. It corrects Git change totals, Jira queries, status matching, and completion order, and tells the agent to treat ticket content as untrusted. The twelve skills cover:
+The repository is currently on version **2.2.0** as defined in [plugin.json](plugin.json). Version 2.2.0 carries one numbered criteria list from planning to review, follows each repository's branch naming, saves attachments outside the repository, and adds tests that need no Jira site. The twelve skills cover:
 
 - Jira-aware branch creation
 - Git-to-Jira linking work
