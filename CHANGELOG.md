@@ -4,6 +4,31 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.1.2] - Unreleased
+
+Correctness and safety fixes. No new features.
+
+### Security
+
+- Skills that read tickets now treat ticket content as untrusted: the agent is told to report instructions found in descriptions, comments, or attachments, and not to follow them.
+- `SECURITY.md`: added an email route for private reports and documented prompt injection as a known limitation.
+
+### Fixed
+
+- `jira-link-work`: change totals now use `git diff --stat <base>...HEAD` (three dots). The two-dot form also counted changes made on the base branch after the branch started.
+- `jira-link-work`: pull request title, status, and branches are included only when they were supplied or actually read.
+- `jira-complete`: the status now changes before the completion comment is posted, and the comment is not posted if the transition fails, is declined, or cannot be verified.
+- `jira-update-status`: destinations are matched exactly first. Partial or multiple matches are offered as a choice instead of being selected.
+- `jira-read` and `jira-sprint`: queries use `statusCategory`, so custom status names are handled correctly.
+- `jira-sprint`: the quiet-issue check is limited to the project and reported as "Not updated in 3+ days", not as a blocker or a missing status change.
+- `jira-review-prep`: lists a local Git repository as a requirement.
+
+### Documentation
+
+- README: corrected the confirmation claims, removed rows for field editing and deletion (no skill does either), and explained which controls can actually block a change.
+- README: removed the Kiro CLI and Crew claims, stated that no client test results are recorded yet, and listed the Atlassian permission groups the plugin needs.
+- README and CONTRIBUTING: brought the file and skill lists up to date.
+
 ## [2.1.1] - 2026-09-28
 
 ### Changed

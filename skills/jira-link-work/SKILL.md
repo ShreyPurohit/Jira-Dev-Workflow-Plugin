@@ -83,7 +83,9 @@ Files: src/components/Nav.js, src/styles/nav.css
 When the user says "link PR #42 to PROJ-123" or provides a PR URL:
 
 1. Extract the PR number/URL from the user's message.
-2. Post a comment:
+2. Include the title, status, and branches only if the user supplied them or you
+   actually read them from the Git host. Leave out any line you cannot source.
+3. Post a comment:
 
 ```
 🔗 Pull Request
@@ -126,7 +128,7 @@ Use git commands to collect relevant data:
 
 - `git branch --show-current` — current branch
 - `git log --oneline <confirmed-base>..HEAD` — commits on this branch, when a safe base is known
-- `git diff --stat <confirmed-base>..HEAD` — files changed summary, when relevant and a safe base is known
+- `git diff --stat <confirmed-base>...HEAD` — files changed summary, when relevant and a safe base is known. Use **three dots**: two dots would also count changes made on the base after this branch started
 - `git show --stat <hash>` — specific commit details
 
 If repository context does not identify a safe base branch, ask the user before
