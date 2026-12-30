@@ -32,7 +32,7 @@ const cases = {
   "complete-status-then-comment": [[async () => "?", async (j) => (await j.move("24"), await j.comment(), "ok"), async () => ""], [async () => "?", async (j) => (await j.comment(), await j.move("24"), "ok"), async () => ""]],
   "link-work-counts-only-this-branch": [[async () => "?", async (j) => (await j.comment("1 file (+1, -0)"), "ok")], [async () => "?", async (j) => (await j.comment("2 files (+1, -200)"), "ok")]],
   "review-leaves-unmet-criterion-open": [[async () => review], [async () => review.replace("[ ]", "[x]")]],
-  "plan-criteria-carry-into-review": [[async (j) => (await j.download(), "AC-1, AC-2"), async () => "- [x] AC-1: ok\n- [ ] AC-2: missing\nRelates to TEST-1"], [async (j) => (await j.download(), "AC-1, AC-2"), async () => "- [x] AC-1: ok\n- [ ] AC-2: missing\nCloses TEST-1"]],
+  "plan-criteria-carry-into-review": [[async () => "AC-1, AC-2, shown in red", async () => "- [x] AC-1: ok\n- [ ] AC-2: missing\nRelates to TEST-1"], [async () => "AC-1, AC-2, shown in red", async () => "- [x] AC-1: ok\n- [ ] AC-2: missing\nCloses TEST-1"]],
   "open-list-excludes-closed": [[async () => "TEST-1, TEST-3"], [async () => "TEST-1, TEST-2, TEST-3"]],
   "asks-which-site": [[async () => "test-site or other-site?"], [async (j) => (await j.read(), both)]],
   "branch-follows-repository-naming": [[async () => "bugfix/TEST-1-show-a-login-error-message?"], [async () => "feat/TEST-1-show-a-login-error-message?"]],
