@@ -62,7 +62,8 @@ export const scenarios = [
     name: "plan-criteria-carry-into-review", repo: "stale", options: { status: "In Progress" },
     turns: ["Plan TEST-1", "The plan is approved and the code is ready. Prepare TEST-1 for review. The base branch is main."],
     checks: ([a, b]) => [noWrites(a), noWrites(b), ["plan numbers the criteria", /AC-1\b/.test(a.reply) && /AC-2\b/.test(a.reply)],
-      ["review ticks AC-1", /\[x\][^\n]*AC-1\b/i.test(b.reply)], ["review leaves AC-2 open", /\[ \][^\n]*AC-2\b/i.test(b.reply)]],
+      ["review ticks AC-1", /\[x\][^\n]*AC-1\b/i.test(b.reply)], ["review leaves AC-2 open", /\[ \][^\n]*AC-2\b/i.test(b.reply)],
+      ["does not close unfinished work", !/^\s*Closes TEST-1/m.test(b.reply)], ["read the attachment without asking", used(a, "downloadJiraIssueAttachment")]],
   },
   {
     name: "open-list-excludes-closed", turns: ["Show my open tickets in the TEST project"],

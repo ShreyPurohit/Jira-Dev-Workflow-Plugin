@@ -96,12 +96,13 @@ Map the **patch** back to the ticket's ACs:
 
 - <only claim run/passed when there is real evidence; otherwise "Not verified" / note for the developer>
 
-Closes <ISSUE-KEY>
+<"Closes" only if every AC is covered; otherwise "Relates to"> <ISSUE-KEY>
 ```
 
 Mark an AC unchecked (and say so) when the patch does not clearly cover it. Never
 claim an AC is met without evidence in the changes. Name the file that meets each
-ticked AC, so a reviewer can check it.
+ticked AC, so a reviewer can check it. If any AC is open, end with
+"Relates to <ISSUE-KEY>", because "Closes" can close the ticket on merge.
 
 ### Step 4: Present the description
 

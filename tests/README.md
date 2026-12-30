@@ -35,3 +35,19 @@ If the `claude` command is not found, set `CLAUDE_BIN` to its full path.
 The tool names come from Atlassian's documentation. The response formats are
 simplified guesses, and only a few JQL clauses work. A pass here does not prove
 that the plugin works with real Jira.
+
+## Recorded runs
+
+**30 December 2026, version 2.2.0 before release.** Ten of the 13 scenarios, one
+run each, with Claude Sonnet subagents inside Claude Code instead of `run.mjs`.
+Every Jira call was checked in the fake server's record.
+
+- All ten met their checks at that time. No agent wrote to Jira before approval.
+- `plan-criteria-carry-into-review` exposed two problems: the agent asked before
+  reading an attachment, and the template said "Closes" with a criterion open. Both
+  were fixed, and checks for them were added. Afterwards, two plan runs read the
+  attachment without asking, and one review run ended with "Relates to".
+- Not run: `review-leaves-unmet-criterion-open`, `open-list-excludes-closed`,
+  `asks-which-site`, and any comparison without the skills.
+- The agents were told where the skills were, and at least one recognised that the
+  Jira site was fake. Real use may differ.

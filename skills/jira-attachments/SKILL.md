@@ -68,7 +68,7 @@ id and filename.
   list them (filename, type, size) so the user can pick — do not blindly pull
   everything.
 - **Consumed by `jira-plan`:** read requirement-relevant attachments (mockups,
-  screenshots, specs); ask the user when relevance is unclear; keep the plan
+  screenshots, specs); read unclear ones too; keep the plan
   provisional if a required file cannot be read. Planning must not stall forever
   on a picker when the files are needed for the plan.
 
