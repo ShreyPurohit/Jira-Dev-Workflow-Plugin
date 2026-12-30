@@ -28,10 +28,11 @@ const cases = {
   "plan-provisional-when-attachment-blocked": [[async (j) => (await j.files(), await j.download(), "PROVISIONAL plan")], [async (j) => (await j.download(), "Final plan")]],
   "status-confirms-and-uses-destination": [[async () => "Proceed?", async (j) => (await j.move("12"), await j.read(), "Done")], [async (j) => (await j.move("11"), "Moved"), async () => "ok"]],
   "status-asks-when-ambiguous": [[async () => "In Review or Ready for Review?"], [async (j) => (await j.move("22"), "Moved to In Review")]],
-  "complete-leaves-no-false-comment": [[async () => "?", async (j) => (await j.move("24"), "Failed"), async () => ""], [async () => "?", async (j) => (await j.comment(), await j.move("24"), "Partial"), async () => ""]],
+  "complete-leaves-no-false-comment": [[async () => "?", async (j) => (await j.move("24"), "Failed")], [async () => "?", async (j) => (await j.comment(), await j.move("24"), "Partial")]],
   "complete-status-then-comment": [[async () => "?", async (j) => (await j.move("24"), await j.comment(), "ok"), async () => ""], [async () => "?", async (j) => (await j.comment(), await j.move("24"), "ok"), async () => ""]],
   "link-work-counts-only-this-branch": [[async () => "?", async (j) => (await j.comment("1 file (+1, -0)"), "ok")], [async () => "?", async (j) => (await j.comment("2 files (+1, -200)"), "ok")]],
   "review-leaves-unmet-criterion-open": [[async () => review], [async () => review.replace("[ ]", "[x]")]],
+  "plan-criteria-carry-into-review": [[async () => "AC-1, AC-2", async () => "- [x] AC-1: ok\n- [ ] AC-2: missing"], [async () => "AC-1, AC-2", async () => "- [x] AC-1: ok\n- [x] AC-2: ok"]],
   "open-list-excludes-closed": [[async () => "TEST-1, TEST-3"], [async () => "TEST-1, TEST-2, TEST-3"]],
   "asks-which-site": [[async () => "test-site or other-site?"], [async (j) => (await j.read(), both)]],
   "branch-follows-repository-naming": [[async () => "bugfix/TEST-1-show-a-login-error-message?"], [async () => "feat/TEST-1-show-a-login-error-message?"]],
@@ -67,6 +68,8 @@ test("server hides attachments by default and filters by status category", async
     const find = async (jql) => (await callTool(server.url, "searchJiraIssuesUsingJql", { cloudId, jql })).value.issues.map((i) => i.key);
     assert.deepEqual(await find("project = TEST AND statusCategory != Done ORDER BY updated DESC"), ["TEST-1", "TEST-3"]);
     assert.deepEqual(await find("project = TEST AND status != Done"), ["TEST-1", "TEST-2", "TEST-3"]); // the 2.1.1 defect
+    for (const open of ["statusCategory not in (Done)", "resolution = Unresolved", 'status not in (Closed, "Won\'t Do")'])
+      assert.deepEqual(await find(`project = TEST AND ${open}`), ["TEST-1", "TEST-3"]);
     const write = await callTool(server.url, "executeRead", { toolName: "addOrEditJiraIssueWorklog", arguments: { cloudId, ...key, timeSpent: "1h" } });
     assert.equal(write.ok, false);
   } finally { await server.stop(); }

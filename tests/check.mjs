@@ -13,7 +13,7 @@ const known = new Set(JSON.parse(read("tests/atlassian-tools.json")).tools);
 
 const allowed = ["$schema", "name", "version", "description", "author", "homepage", "repository", "license", "keywords", "extensions"];
 check(Object.keys(plugin).every((k) => allowed.includes(k)), "plugin.json has a field this project does not use");
-check(claude.name === plugin.name && claude.version === plugin.version, ".claude-plugin/plugin.json name or version differs from plugin.json");
+check(claude.name === plugin.name && claude.version === plugin.version && claude.description === plugin.description, ".claude-plugin/plugin.json name, version, or description differs from plugin.json");
 check(Object.values(claude.mcpServers)[0].url === Object.values(mcp.mcpServers)[0].url, "The two manifests use different server addresses");
 check(readme.includes(`**${plugin.version}**`), "README version differs from plugin.json");
 check(changelog.match(/^## \[(\d[^\]]*)\]/m)?.[1] === plugin.version, "The newest CHANGELOG version differs from plugin.json");

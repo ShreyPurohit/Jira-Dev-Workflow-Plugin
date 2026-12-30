@@ -60,6 +60,11 @@ function matches(issue, clause) {
     const value = m[1].toLowerCase() === "status" ? issue.status : CATEGORY[issue.status];
     return (value.toLowerCase() === m[3].trim().toLowerCase()) === (m[2] === "=");
   }
+  if ((m = c.match(/^(statusCategory|status)\s+(not in|in)\s*\((.+)\)$/i))) {
+    const value = m[1].toLowerCase() === "status" ? issue.status : CATEGORY[issue.status];
+    return m[3].split(",").some((v) => v.trim().toLowerCase() === value.toLowerCase()) === (m[2].toLowerCase() === "in");
+  }
+  if (/^resolution\s*(=\s*(unresolved|empty)|is\s+empty)$/i.test(c)) return CATEGORY[issue.status] !== "Done";
   throw new Error(`The fake server does not support this JQL clause: ${clause}`);
 }
 

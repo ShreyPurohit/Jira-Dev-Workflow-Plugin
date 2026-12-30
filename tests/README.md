@@ -19,7 +19,7 @@ run uses your Claude plan or API credit.
 
 ```bash
 node tests/run.mjs plan-reads-attachment      # one scenario
-node tests/run.mjs                            # all 12
+node tests/run.mjs                            # all 13
 node tests/run.mjs --repeat 3                 # agents vary, so repeat
 node tests/run.mjs --without-skills --repeat 3
 ```

@@ -9,7 +9,7 @@ All notable changes to this project will be documented in this file.
 ### Added
 
 - Plan to review: `jira-plan` numbers the criteria and can save them to a file the user chooses. `jira-review-prep` checks the diff against the same list, reports criteria that changed since planning, and names the file that meets each one.
-- Tests that need no Jira site: a fake Jira MCP server, 12 agent scenarios, text checks, and a GitHub Actions workflow.
+- Tests that need no Jira site: a fake Jira MCP server, 13 agent scenarios, text checks, and a GitHub Actions workflow.
 - Claude Code manifest (`.claude-plugin/plugin.json`).
 
 ### Changed
