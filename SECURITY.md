@@ -10,6 +10,8 @@ If you discover a security vulnerability in this repository, **please do not pub
 2. Click **"Report a vulnerability"** or use the **"Advisories"** section
 3. GitHub will guide you through the private disclosure process
 
+If that button is not available, email purohitshrey9@gmail.com with the subject "Security report" instead.
+
 This ensures the vulnerability can be addressed before it becomes public knowledge.
 
 ### What to include in a vulnerability report
@@ -70,6 +72,7 @@ security guidance and keep the client authorization current.
 
 ### Known limitations
 
+- **Prompt injection:** Ticket text, comments, and attachments may contain instructions aimed at the AI agent. Skills that read tickets tell the agent not to follow them, but a skill is guidance and cannot enforce this. Keep your client's approval prompts on for shell commands and Jira writes.
 - **Atlassian Cloud only:** The official Rovo MCP v2 endpoint does not replace a self-hosted Jira API.
 - **Transport and authorization:** The Plugin relies on the official Rovo MCP v2 HTTPS service and the compatible MCP client's authorization handling. Agent Plugins defines no portable OAuth fields.
 - **No audit logging:** The Plugin does not maintain its own security audit log. Jira itself maintains access logs.
@@ -83,8 +86,8 @@ If you have security questions or concerns about the Plugin (that are not vulner
 https://github.com/ShreyPurohit/Jira-Dev-Workflow-Plugin/issues  
 purohitshrey9@gmail.com
 
-For vulnerability reports, please use the private security advisory process described above.
+For vulnerability reports, please use the private reporting process described above.
 
 ---
 
-**Last updated:** September 13, 2026
+**Last updated:** December 30, 2026

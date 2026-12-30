@@ -25,3 +25,5 @@ venv/
 .kiro/
 .cursor/
 .github/copilot/
+
+tests/results*.json

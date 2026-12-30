@@ -1,6 +1,29 @@
 # Jira Development Workflow — Agent Plugin
 
-A task-oriented Jira development workflow plugin that sits between an AI coding agent and the Jira/Git tools it needs for day-to-day delivery work. It packages a structured workflow for reading issues, planning implementation, starting work, creating branches, linking development artifacts back to Jira, and checking sprint progress — without requiring raw API calls from the user.
+Plan a Jira ticket, then check your code against the same acceptance criteria before you open a pull request. The agent reads the ticket and its attachments, numbers the criteria, and later marks each one as met or not covered, based on your actual diff.
+
+It also covers the steps around that: starting work, branches, comments, status changes, worklogs, and sprint views. The agent is told to ask before it changes anything in Jira.
+
+### Example
+
+An illustration of the format, not a recorded session:
+
+```text
+You:    Plan PROJ-123
+Agent:  AC-1: login.txt contains "Email and password do not match"
+        AC-2: help.txt explains how to reset a password
+        From notes.txt (attached): the message is shown in red
+        Question: should the message also appear on the sign-up page?
+
+        ... you write the code ...
+
+You:    Prepare PROJ-123 for review
+Agent:  Not covered yet:
+        - [ ] AC-2: help.txt is not in this branch
+        Covered:
+        - [x] AC-1: met by login.txt
+        Testing: Not verified
+```
 
 This plugin is **workflow guidance** on top of the official Atlassian Rovo MCP v2 server. It does not replace Atlassian's MCP product; it teaches a coding agent a safe Jira Cloud delivery loop (read, plan, start work, branch, link, sprint, complete).
 
@@ -12,11 +35,14 @@ Built on the open [Agent Plugins 1.0.0](https://agent-plugins.org/specification)
 
 | Client                  | Install Method                                                                              |
 | ----------------------- | ------------------------------------------------------------------------------------------- |
-| **Kiro** (IDE/CLI/Crew) | Powers panel → Add Custom Power → Import from GitHub                                        |
+| **Kiro IDE**            | Powers panel → Add Custom Power → Import from GitHub                                        |
 | **VS Code**             | [Agent Plugins setup](https://code.visualstudio.com/docs/agent-customization/agent-plugins) |
 | **Cursor**              | [Plugins docs](https://cursor.com/docs/plugins)                                             |
 | **GitHub Copilot**      | [About plugins](https://docs.github.com/en/copilot/concepts/agents/about-plugins)           |
+| **Claude Code**         | `claude --plugin-dir <path to your local clone>`                                            |
 | **ChatGPT / Codex**     | [OpenAI plugins](https://developers.openai.com/plugins)                                     |
+
+> **Test status:** These clients document support for this plugin format. No behaviour test results are recorded for any of them yet, so treat each one as expected to work rather than tested. See [tests](tests/README.md) to run the checks yourself, without a Jira site.
 
 > **Note:** Each client discovers `plugin.json`, loads skills from `skills/`, and starts MCP servers from `mcp.json` — but the activation UX (keyword triggers, manual enable) varies per client.
 
@@ -55,6 +81,11 @@ launch a local MCP process. Per [Agent Plugins](https://agent-plugins.org/plugin
 `mcp.json` has no portable credential fields — do not put tokens or
 `Authorization` headers in the plugin.
 
+The connection needs Atlassian's `read_jira` and `search_jira` permission groups,
+plus `write_jira` for status changes, comments, and worklogs. An organization
+admin can switch these off. If Jira tools are missing after you sign in, ask your
+Atlassian admin which groups are enabled ([supported tools](https://support.atlassian.com/atlassian-ai-gateway/docs/supported-tools/)).
+
 Official setup: [Getting started with the Atlassian Rovo MCP Server](https://support.atlassian.com/atlassian-rovo-mcp-server/docs/getting-started-with-the-atlassian-remote-mcp-server/).
 
 ### 3. Verify
@@ -76,10 +107,10 @@ If you get issue details back, the plugin is working.
 | "Create a branch for PROJ-123"                   | Generates a Jira-aware Git branch name and creates the branch        |
 | "Link my work to PROJ-123"                       | Posts a structured Jira comment linking branch/commit/PR context     |
 | "What's my sprint looking like?"                 | Shows current sprint tickets, priorities, and blocker status         |
-| "What's blocking?"                               | Surfaces blocked or stalled sprint items                             |
+| "What's blocking?"                               | Lists flagged sprint items and in-progress items not updated lately  |
 | "Move PROJ-123 to In Review"                     | Safely transitions the issue using dynamic discovery                 |
 | "Comment on PROJ-123"                            | Adds a structured progress or completion comment                     |
-| "Complete PROJ-123"                              | Verifies current state and transitions the issue through completion  |
+| "Complete PROJ-123"                              | Moves the issue to its final status, then posts a completion comment |
 | "Show me open tasks in PROJ"                     | Searches with appropriate JQL                                        |
 | "Log 2h on PROJ-123"                             | Records a worklog (time-tracking) entry against the issue            |
 | "Prepare PROJ-123 for review"                    | Generates a PR/MR description from ACs + git diff, offers transition |
@@ -90,11 +121,16 @@ If you get issue details back, the plugin is working.
 ```text
 jira-dev-workflow-plugin/
 ├── plugin.json                 # Agent Plugin manifest (identity + keywords)
+├── .claude-plugin/plugin.json  # The same plugin for Claude Code
 ├── mcp.json                    # MCP server configuration
 ├── README.md                   # This file
 ├── LICENSE                     # MIT license
 ├── PRIVACY.md                  # Privacy policy
+├── SECURITY.md                 # Security policy and reporting
+├── CONTRIBUTING.md             # Contributor guide
+├── CHANGELOG.md                # Release notes
 ├── assets/logo.svg             # Plugin logo
+├── tests/                      # Fake Jira server, scenarios, and text checks
 ├── .gitignore
 ├── skills/
 │   ├── jira-read/SKILL.md          # Read/search/summarize issues
@@ -121,7 +157,7 @@ jira-dev-workflow-plugin/
 ### Design principles
 
 - **Task-oriented, not API-oriented.** Skills represent what developers ask ("start work on X") rather than raw tool names.
-- **Safety by default.** All write operations require user confirmation.
+- **Safety by default.** Skills tell the agent to confirm before it changes Jira or Git, and to treat ticket content as information rather than instructions. See [Safety Conventions](#safety-conventions) for the exception and the limits.
 - **Dynamic discovery.** Transitions are discovered at runtime, not hardcoded — works with any Jira workflow.
 - **Jira and Git remain separate capabilities.** Starting work and creating a branch are composable but independent operations.
 - **Composition over duplication.** Some skills are task-oriented shortcuts over shared primitives (`jira-start-work` / `jira-complete` / `jira-review-prep` over `jira-update-status`; `jira-plan` consumes `jira-attachments`) — not competing implementations of the same mechanic.
@@ -164,10 +200,10 @@ This skill reads the ticket, finds the correct transition dynamically, confirms 
 ```text
 jira-branch
       ↓
-Git branch → feat/PROJ-123-...
+Git branch → fix/PROJ-123-...
 ```
 
-This skill reads the issue summary, generates a Jira-aware branch name, checks repository safety, asks for confirmation, and creates the branch. It does not transition the Jira issue to In Progress.
+This skill reads the issue summary, generates a branch name that follows the repository's own naming, checks repository safety, asks for confirmation, and creates the branch. It does not transition the Jira issue to In Progress.
 
 ### Link development work
 
@@ -215,14 +251,29 @@ on the Atlassian site.
 
 ## Safety Conventions
 
-| Operation                   | Safety level                              |
-| --------------------------- | ----------------------------------------- |
-| Read issue / search         | ✅ No confirmation needed                 |
-| Get transitions (read-only) | ✅ No confirmation needed                 |
-| Transition issue            | ⚠️ Confirms before executing              |
-| Add comment                 | ⚠️ Shows preview, confirms before posting |
-| Edit issue fields           | ⚠️ Confirms before executing              |
-| Delete / close              | 🛑 Explicit confirmation required         |
+| Operation                   | Safety level                                  |
+| --------------------------- | --------------------------------------------- |
+| Read issue / search         | ✅ No confirmation needed                      |
+| Get transitions (read-only) | ✅ No confirmation needed                      |
+| Transition issue            | ⚠️ Confirms before executing                  |
+| Add a drafted comment       | ⚠️ Shows preview, confirms before posting     |
+| Add your exact comment text | ✅ Your request to post it is the confirmation |
+| Log work                    | ⚠️ Confirms before logging                    |
+| Create a branch             | ⚠️ Confirms the name before creating          |
+
+No skill edits issue fields or deletes anything.
+
+These are instructions to the AI agent, not a technical lock. The controls that
+can actually block a change are your client's tool permission prompts, the
+permission groups your Atlassian admin enables, and your Jira permissions. Keep
+approval prompts on for write tools.
+
+### Untrusted ticket content
+
+Anyone who can edit a ticket can put text in front of your agent. Skills that read
+tickets tell the agent to report embedded instructions instead of following them.
+This lowers the risk but cannot remove it, so review commands and writes before
+you approve them.
 
 ### Transition safety
 
@@ -246,7 +297,7 @@ that site's `cloudId`. If multiple sites are listed, choose one explicitly.
 
 ### "Issue not found"
 
-- Check the issue key is correct (e.g., `PROJ-123`, not `proj-123`)
+- Check the issue key is correct (e.g., `PROJ-123`)
 - Verify you have access to the project in Jira
 - Confirm the selected Atlassian Cloud site is the one that contains the issue
 
@@ -258,7 +309,7 @@ that site's `cloudId`. If multiple sites are listed, choose one explicitly.
 
 ## Version Notes
 
-The repository is currently on version **2.1.1** as defined in [plugin.json](plugin.json). Version 2.1.1 builds on the twelve-skill workflow introduced in v2.1.0, improving Jira attachment discovery, requirement-relevant file handling, and download failure guidance.
+The repository is currently on version **2.2.0** as defined in [plugin.json](plugin.json). Version 2.2.0 carries one numbered criteria list from planning to review, follows each repository's branch naming, saves attachments outside the repository, and adds tests that need no Jira site. The twelve skills cover:
 
 - Jira-aware branch creation
 - Git-to-Jira linking work

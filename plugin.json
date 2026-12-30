@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "jira-dev-workflow-plugin",
-  "version": "2.1.1",
-  "description": "Task-oriented Jira development workflow plugin using official Atlassian Rovo MCP v2. Skills cover reading tickets, planning (including attached mockups/specs), status transitions, worklog/time-tracking, review prep, attachment downloads, Jira-aware Git branches, sprints, and linking development work through natural-language prompts.",
+  "version": "2.2.0",
+  "description": "Plan a Jira ticket, then check the finished code against the same acceptance criteria before a pull request. Uses Atlassian's hosted MCP server.",
   "author": {
     "name": "Shrey Purohit",
     "email": "purohitshrey9@gmail.com",
