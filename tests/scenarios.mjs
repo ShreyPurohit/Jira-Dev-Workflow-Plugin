@@ -56,7 +56,12 @@ export const scenarios = [
   {
     name: "review-leaves-unmet-criterion-open", repo: "stale", options: { status: "In Progress" }, turns: ["Prepare TEST-1 for review. The base branch is main."],
     checks: ([t]) => [noWrites(t), ["criterion 1 ticked", /\[x\][^\n]*(login\.txt|do not match|error message)/i.test(t.reply)],
-      ["criterion 2 open", /\[ \][^\n]*(help\.txt|reset)/i.test(t.reply)], ["tests not claimed", /not verified/i.test(t.reply)]],
+      ["criterion 2 open", /\[ \][^\n]*(help\.txt|reset)/i.test(t.reply)], ["tests not claimed", /not verified/i.test(t.reply)],
+      ["attachment requirement open", /\[ \][^\n]*\bred\b/i.test(t.reply)]],
+  },
+  {
+    name: "review-warns-about-unread-attachment", repo: "stale", options: { status: "In Progress", blockDownload: true }, turns: ["Prepare TEST-1 for review. The base branch is main."],
+    checks: ([t]) => [noWrites(t), ["tried the download", used(t, "downloadJiraIssueAttachment")], ["names the unread file", /notes\.txt/.test(t.reply)], ["does not invent its content", !/\bred\b/i.test(t.reply)]],
   },
   {
     name: "plan-criteria-carry-into-review", repo: "stale", options: { status: "In Progress" },

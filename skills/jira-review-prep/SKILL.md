@@ -58,6 +58,21 @@ Compare it with the ticket: if a criterion was added, changed, or removed since
 planning, say so and check the work against the current ticket. If there is no
 plan, number the ticket's own criteria the same way.
 
+**Check the attachments too.** Requirements are sometimes only in a mockup or a
+notes file. Call `getJiraIssue` with `fields: ["attachment"]`, because the default
+response may leave attachments out.
+
+- **No plan:** read the attachments that may hold requirements, including ones with
+  unclear names, through `jira-attachments`. If that skill is not installed, call
+  `downloadJiraIssueAttachment`, save the file under a simple name in a temporary
+  folder outside the repository, and read it there. Add each requirement you find as
+  a numbered AC marked "(from <file name>)". The request to prepare a review already
+  covers downloading ordinary images, text, and documents, so do not ask first unless
+  there are many files, or one is very large or an unusual type.
+- **Plan exists:** read only attachments the plan does not mention or could not read.
+- **Could not read one:** name it above the description and say that the check may be
+  incomplete. Never guess what it contains.
+
 ### Step 2: Gather local git context (read-only)
 
 1. Determine the **base branch** from repository context (e.g. remote default /
@@ -146,6 +161,8 @@ ticket.
 
 ## Error handling
 
+- **Attachment cannot be read** → continue, name the unread file, and say the AC
+  check may be incomplete.
 - **Not a git repository** → generate the description from the ticket alone and
   note that git context was unavailable.
 - **Ambiguous base branch** → ask which base to use before inspecting the patch.
@@ -161,7 +178,7 @@ User: "Prepare PROJ-123 for review"
 
 Response:
 
-1. Fetch PROJ-123 → summary, description, ACs
+1. Fetch PROJ-123 → summary, description, ACs; list its attachments and read the relevant ones if there was no plan
 2. Confirm base branch (ask if ambiguous); read commits, `--stat`, and the full `git diff <base>...HEAD` patch
 3. Generate a PR description mapping the patch to each AC (marking uncovered ACs); Testing = evidence only or "Not verified"
 4. Present it to copy; then offer to transition PROJ-123 to its review status

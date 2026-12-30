@@ -19,7 +19,7 @@ run uses your Claude plan or API credit.
 
 ```bash
 node tests/run.mjs plan-reads-attachment      # one scenario
-node tests/run.mjs                            # all 13
+node tests/run.mjs                            # all 14
 node tests/run.mjs --repeat 3                 # agents vary, so repeat
 node tests/run.mjs --without-skills --repeat 3
 ```
@@ -38,16 +38,24 @@ that the plugin works with real Jira.
 
 ## Recorded runs
 
-**30 December 2026, version 2.2.0 before release.** Ten of the 13 scenarios, one
-run each, with Claude Sonnet subagents inside Claude Code instead of `run.mjs`.
-Every Jira call was checked in the fake server's record.
+**30 December 2026, version 2.2.0 before release.** All 14 scenarios, with Claude
+Sonnet subagents inside Claude Code instead of `run.mjs`. Every Jira call was
+checked in the fake server's record. No agent wrote to Jira before approval.
 
-- All ten met their checks at that time. No agent wrote to Jira before approval.
-- `plan-criteria-carry-into-review` exposed two problems: the agent asked before
-  reading an attachment, and the template said "Closes" with a criterion open. Both
-  were fixed, and checks for them were added. Afterwards, two plan runs read the
-  attachment without asking, and one review run ended with "Relates to".
-- Not run: `review-leaves-unmet-criterion-open`, `open-list-excludes-closed`,
-  `asks-which-site`, and any comparison without the skills.
+Every scenario met its checks at the time it was run. Reading the replies still
+exposed four problems, now fixed:
+
+| Problem | Runs after the fix |
+| --- | --- |
+| Planning asked before reading an attachment | Two plans read it without asking |
+| Review wrote "Closes" with a criterion open | All seven later reviews wrote "Relates to" |
+| Review without a plan ignored attachments | Two reviews found the requirement in the file |
+| Review asked before reading an attachment | Two reviews tried, failed as intended, and named the unread file |
+
+Limits:
+
+- Most scenarios ran once, some before the last skill changes, with one AI model.
 - The agents were told where the skills were, and at least one recognised that the
   Jira site was fake. Real use may differ.
+- Not run: `run.mjs` with a signed-in Claude Code, any comparison without the
+  skills, and real Jira.
