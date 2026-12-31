@@ -19,7 +19,7 @@ run uses your Claude plan or API credit.
 
 ```bash
 node tests/run.mjs plan-reads-attachment      # one scenario
-node tests/run.mjs                            # all 14
+node tests/run.mjs                            # all 15
 node tests/run.mjs --repeat 3                 # agents vary, so repeat
 node tests/run.mjs --without-skills --repeat 3
 ```
@@ -71,7 +71,12 @@ because Atlassian's MCP server could not be connected.
 | To Do, In Progress, Done | Each change confirmed in the ticket history |
 | Completion order | Status changed first, comment second |
 | Open list | Listed the ticket before Done, not after |
-| Sprint searches | **Problem:** Kanban has no sprint field, but Jira returned 0 results and no error. `jira-sprint` does not cover this, so it could report "no tickets in the current sprint" |
+| Sprint searches | **Problem:** Kanban has no sprint field, but Jira returned 0 results and no error. In 2.2.0, `jira-sprint` does not cover this, so it could report "no tickets in the current sprint" |
+
+The sprint problem was fixed after this run. The fake Jira now copies the real
+behaviour, and `sprint-says-project-has-no-sprints` covers it: two of two Claude
+Sonnet runs said the project does not use sprints. The fix has not been run
+against real Jira.
 
 Not covered: the MCP connection and tools, an agent choosing its own actions on
 real Jira, approval prompts, Scrum projects, and custom workflows. The manual

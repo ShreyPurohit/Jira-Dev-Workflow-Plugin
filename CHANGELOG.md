@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- `jira-sprint`: says when a project does not use sprints, instead of reporting an empty sprint. Found on a real Jira Kanban project.
+
 ## [2.2.0] - 2026-12-30
 
 ### Added

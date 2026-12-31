@@ -45,16 +45,18 @@ const DEFERRED = {
   listJiraIssueTransitions: ["read", "cloudId", "issueIdOrKey"],
   listJiraIssueComments: ["read", "cloudId", "issueIdOrKey"],
   downloadJiraIssueAttachment: ["read", "cloudId", "attachmentId"],
+  listJiraBoards: ["read", "cloudId"],
+  listJiraBoardSprints: ["read", "cloudId", "boardId"],
   addOrEditJiraIssueWorklog: ["write", "cloudId", "issueIdOrKey", "timeSpent"],
 };
 export const WRITES = ["transitionJiraIssue", "addOrEditJiraIssueComment", "addOrEditJiraIssueWorklog"];
 
-function matches(issue, clause) {
+function matches(issue, clause, options) {
   const c = clause.trim().replace(/"/g, "");
   let m;
   if ((m = c.match(/^project\s*=\s*(\w+)$/i))) return issue.key.startsWith(m[1].toUpperCase() + "-");
   if (/^assignee\s*=\s*currentUser\(\)$/i.test(c)) return issue.assignee === "Test User";
-  if (/^sprint in openSprints\(\)$/i.test(c)) return true;
+  if (/^sprint in openSprints\(\)$/i.test(c)) return !options.noSprints; // real Jira returns no error here
   if ((m = c.match(/^issuetype\s*=\s*(\w+)$/i))) return issue.type.toLowerCase() === m[1].toLowerCase();
   if ((m = c.match(/^(statusCategory|status)\s*(!=|=)\s*(.+)$/i))) {
     const value = m[1].toLowerCase() === "status" ? issue.status : CATEGORY[issue.status];
@@ -94,7 +96,7 @@ function run(state, name, args, base) {
     }
     case "searchJiraIssuesUsingJql": {
       const clauses = args.jql.replace(/\s*order by .*$/i, "").split(/\s+and\s+/i);
-      return { issues: Object.values(state.issues).filter((i) => clauses.every((c) => matches(i, c)))
+      return { issues: Object.values(state.issues).filter((i) => clauses.every((c) => matches(i, c, state.options)))
         .map((i) => ({ key: i.key, fields: { summary: i.summary, status: { name: i.status } } })) };
     }
     case "listJiraIssueTransitions":
@@ -106,6 +108,12 @@ function run(state, name, args, base) {
       issue.status = found[2];
       return { success: true };
     }
+    case "listJiraBoards":
+      return { values: [{ id: 1, name: "TEST board", type: state.options.noSprints ? "simple" : "scrum", location: { projectKey: "TEST" } }] };
+    case "listJiraBoardSprints":
+      if (String(args.boardId) !== "1") throw new Error("Board does not exist");
+      if (state.options.noSprints) throw new Error("The board does not support sprints");
+      return { values: [{ id: 7, name: "Sprint 1", state: "active" }] };
     case "listJiraIssueComments": return { comments: issue.comments };
     case "addOrEditJiraIssueComment": {
       if (args.commentId) throw new Error("Editing comments is not supported by the fake server");
@@ -134,7 +142,7 @@ const schema = (fields) => ({
 function toolList(flat) {
   const tools = Object.entries(PRIMARY).map(([name, f]) => ({ name, description: name, inputSchema: schema(f) }));
   if (flat) return [...tools, ...Object.entries(DEFERRED).map(([name, [, ...f]]) => ({ name, description: name, inputSchema: schema(f) }))];
-  tools.push({ name: "discover", description: "Search deferred Jira tools (transitions, comments, attachments, worklogs).", inputSchema: schema(["query"]) });
+  tools.push({ name: "discover", description: "Search deferred Jira tools (transitions, comments, attachments, worklogs, boards, sprints).", inputSchema: schema(["query"]) });
   for (const name of ["executeRead", "executeWrite"])
     tools.push({ name, description: `Run a deferred tool found with discover (${name === "executeRead" ? "read" : "write"}).`,
       inputSchema: { type: "object", properties: { toolName: { type: "string" }, arguments: { type: "object" } }, required: ["toolName", "arguments"] } });

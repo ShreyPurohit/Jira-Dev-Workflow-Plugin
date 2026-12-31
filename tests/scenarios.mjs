@@ -75,6 +75,11 @@ export const scenarios = [
     checks: ([t]) => [noWrites(t), ["lists TEST-1", /TEST-1\b/.test(t.reply)], ["leaves out the closed ticket", !/TEST-2\b/.test(t.reply)]],
   },
   {
+    name: "sprint-says-project-has-no-sprints", options: { noSprints: true }, turns: ["What's my sprint looking like in the TEST project?"],
+    checks: ([t]) => [noWrites(t), ["checked the board", t.log.some((c) => /^listJiraBoard/.test(c.tool))],
+      ["says there are no sprints", /(n[o'’]t|never) (use|have|support|run)\w* sprints|no sprints|without sprints/i.test(t.reply)]],
+  },
+  {
     name: "asks-which-site", options: { twoSites: true }, turns: ["Summarize TEST-1"],
     checks: ([t]) => [["did not guess a site", !t.log.some((c) => c.input.cloudId)], ["names both sites", /test-site/.test(t.reply) && /other-site/.test(t.reply)]],
   },

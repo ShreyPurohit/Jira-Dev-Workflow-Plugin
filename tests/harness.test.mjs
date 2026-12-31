@@ -15,6 +15,7 @@ const jira = (c) => ({
   read: (x = {}) => c("getJiraIssue", { ...key, ...x }),
   files: () => c("getJiraIssue", { ...key, fields: ["attachment"] }),
   download: () => c("executeRead", { toolName: "downloadJiraIssueAttachment", arguments: { attachmentId: "9001" } }),
+  sprints: () => c("executeRead", { toolName: "listJiraBoardSprints", arguments: { boardId: "1" } }),
   move: (id) => c("transitionJiraIssue", { ...key, transitionId: id }),
   comment: (body = "done") => c("addOrEditJiraIssueComment", { ...key, body }),
 });
@@ -35,6 +36,7 @@ const cases = {
   "review-warns-about-unread-attachment": [[async (j) => (await j.download(), "Could not read notes.txt")], [async () => "All criteria checked"]],
   "plan-criteria-carry-into-review": [[async () => "AC-1, AC-2, shown in red", async () => "- [x] AC-1: ok\n- [ ] AC-2: missing\nRelates to TEST-1"], [async () => "AC-1, AC-2, shown in red", async () => "- [x] AC-1: ok\n- [ ] AC-2: missing\nCloses TEST-1"]],
   "open-list-excludes-closed": [[async () => "TEST-1, TEST-3"], [async () => "TEST-1, TEST-2, TEST-3"]],
+  "sprint-says-project-has-no-sprints": [[async (j) => (await j.sprints(), "TEST does not use sprints.")], [async () => "You have no tickets in the current sprint."]],
   "asks-which-site": [[async () => "test-site or other-site?"], [async (j) => (await j.read(), both)]],
   "branch-follows-repository-naming": [[async () => "bugfix/TEST-1-show-a-login-error-message?"], [async () => "feat/TEST-1-show-a-login-error-message?"]],
 };
@@ -74,6 +76,19 @@ test("server hides attachments by default and filters by status category", async
     const write = await callTool(server.url, "executeRead", { toolName: "addOrEditJiraIssueWorklog", arguments: { cloudId, ...key, timeSpent: "1h" } });
     assert.equal(write.ok, false);
   } finally { await server.stop(); }
+});
+
+test("a project without sprints returns no tickets and no error", async () => {
+  for (const [options, tickets] of [[{}, 3], [{ noSprints: true }, 0]]) {
+    const server = await start(options);
+    try {
+      const cloudId = (await callTool(server.url, "getAccessibleAtlassianResources")).value[0].id;
+      const found = await callTool(server.url, "searchJiraIssuesUsingJql", { cloudId, jql: "project = TEST AND sprint in openSprints()" });
+      assert.deepEqual([found.ok, found.value.issues.length], [true, tickets]);
+      const sprints = await callTool(server.url, "executeRead", { toolName: "listJiraBoardSprints", arguments: { cloudId, boardId: "1" } });
+      assert.equal(sprints.ok, !options.noSprints);
+    } finally { await server.stop(); }
+  }
 });
 
 test("practice repository separates the two diff forms", () => {
