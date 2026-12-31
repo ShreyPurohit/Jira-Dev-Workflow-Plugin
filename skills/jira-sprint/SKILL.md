@@ -39,10 +39,11 @@ Call a tool named here directly if your client already lists it; otherwise use `
 
 ## How to respond
 
-### If a sprint search returns nothing
+### If a sprint search returns nothing or fails
 
-Zero results do not prove the sprint is empty. Jira can return zero results, with no
-error, for a project that has no sprints at all, such as a Kanban project. Unless an
+Neither result proves the sprint is empty. For a project that has no sprints at all,
+such as a Kanban project, Jira may return zero results or an error such as "Field
+'sprint' does not exist or you do not have permission to view it". Unless an
 earlier sprint search for the same project returned tickets, check before you report:
 
 1. If you do not know the project, ask which one.
@@ -51,7 +52,7 @@ earlier sprint search for the same project returned tickets, check before you re
    - **No board supports sprints** (Jira may say "The board does not support sprints"): "PROJ does not use sprints." Offer to list the open tickets by status instead.
    - **Sprints exist, but none is active**: "No active sprint found for PROJ."
    - **A sprint is active**: the empty result is real, so report it.
-   - **You could not check**: say the search returned nothing and that you could not confirm whether PROJ uses sprints.
+   - **You could not check**: say what the search returned and that you could not confirm whether PROJ uses sprints.
 
 This applies to every request below, including blockers and standup. Never report "no
 blockers" or "no tickets in the current sprint" for a project without sprints.

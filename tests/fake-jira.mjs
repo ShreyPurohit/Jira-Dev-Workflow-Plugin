@@ -56,7 +56,11 @@ function matches(issue, clause, options) {
   let m;
   if ((m = c.match(/^project\s*=\s*(\w+)$/i))) return issue.key.startsWith(m[1].toUpperCase() + "-");
   if (/^assignee\s*=\s*currentUser\(\)$/i.test(c)) return issue.assignee === "Test User";
-  if (/^sprint in openSprints\(\)$/i.test(c)) return !options.noSprints; // real Jira returns no error here
+  if (/^sprint in openSprints\(\)$/i.test(c)) {
+    // Atlassian's server answered this way for a Kanban project on 31 December 2026.
+    if (options.noSprints) throw new Error("JQL validation failed: Field 'sprint' does not exist or you do not have permission to view it.");
+    return true;
+  }
   if ((m = c.match(/^issuetype\s*=\s*(\w+)$/i))) return issue.type.toLowerCase() === m[1].toLowerCase();
   if ((m = c.match(/^(statusCategory|status)\s*(!=|=)\s*(.+)$/i))) {
     const value = m[1].toLowerCase() === "status" ? issue.status : CATEGORY[issue.status];

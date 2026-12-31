@@ -78,13 +78,13 @@ test("server hides attachments by default and filters by status category", async
   } finally { await server.stop(); }
 });
 
-test("a project without sprints returns no tickets and no error", async () => {
-  for (const [options, tickets] of [[{}, 3], [{ noSprints: true }, 0]]) {
+test("a project without sprints rejects sprint searches, as real Jira does", async () => {
+  for (const options of [{}, { noSprints: true }]) {
     const server = await start(options);
     try {
       const cloudId = (await callTool(server.url, "getAccessibleAtlassianResources")).value[0].id;
       const found = await callTool(server.url, "searchJiraIssuesUsingJql", { cloudId, jql: "project = TEST AND sprint in openSprints()" });
-      assert.deepEqual([found.ok, found.value.issues.length], [true, tickets]);
+      assert.equal(found.ok, !options.noSprints);
       const sprints = await callTool(server.url, "executeRead", { toolName: "listJiraBoardSprints", arguments: { cloudId, boardId: "1" } });
       assert.equal(sprints.ok, !options.noSprints);
     } finally { await server.stop(); }
