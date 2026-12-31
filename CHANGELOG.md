@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-## [2.2.0] - Unreleased
+## [2.2.0] - 2026-12-30
 
 ### Added
 
@@ -23,7 +23,7 @@ All notable changes to this project will be documented in this file.
 - Comments and worklogs: the agent checks for an existing entry before retrying after a timeout.
 - README: opens with the plan-to-review workflow and an example.
 
-## [2.1.2] - Unreleased
+## [2.1.2] - 2026-12-30
 
 Correctness and safety fixes. No new features.
 
