@@ -57,5 +57,22 @@ Limits:
 - Most scenarios ran once, some before the last skill changes, with one AI model.
 - The agents were told where the skills were, and at least one recognised that the
   Jira site was fake. Real use may differ.
-- Not run: `run.mjs` with a signed-in Claude Code, any comparison without the
-  skills, and real Jira.
+- Not run: `run.mjs` with a signed-in Claude Code, and any comparison without the
+  skills.
+
+**31 December 2026, version 2.2.0, real Jira Cloud (partial).** One Kanban project,
+one test ticket. The skills' steps were followed by hand in a signed-in browser,
+because Atlassian's MCP server could not be connected.
+
+| Checked | Result |
+| --- | --- |
+| Description and `notes.txt` attachment | Read correctly |
+| Git link comment | Posted as previewed: 1 file, +1, -0 |
+| To Do, In Progress, Done | Each change confirmed in the ticket history |
+| Completion order | Status changed first, comment second |
+| Open list | Listed the ticket before Done, not after |
+| Sprint searches | **Problem:** Kanban has no sprint field, but Jira returned 0 results and no error. `jira-sprint` does not cover this, so it could report "no tickets in the current sprint" |
+
+Not covered: the MCP connection and tools, an agent choosing its own actions on
+real Jira, approval prompts, Scrum projects, and custom workflows. The manual
+checklist is therefore still open.
