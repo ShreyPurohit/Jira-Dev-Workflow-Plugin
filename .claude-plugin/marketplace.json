@@ -1,0 +1,15 @@
+{
+  "name": "jira-dev-workflow",
+  "description": "Plan a Jira ticket, then check the finished code against the same acceptance criteria.",
+  "owner": {
+    "name": "Shrey Purohit",
+    "url": "https://github.com/ShreyPurohit"
+  },
+  "plugins": [
+    {
+      "name": "jira-dev-workflow-plugin",
+      "source": "./",
+      "description": "Plan a Jira ticket, then check the finished code against the same acceptance criteria before a pull request."
+    }
+  ]
+}

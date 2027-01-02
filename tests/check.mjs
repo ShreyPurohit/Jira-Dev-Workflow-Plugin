@@ -19,7 +19,7 @@ check(readme.includes(`**${plugin.version}**`), "README version differs from plu
 check(changelog.match(/^## \[(\d[^\]]*)\]/m)?.[1] === plugin.version, "The newest CHANGELOG version differs from plugin.json");
 
 const skills = fs.readdirSync("skills").sort();
-const removed = ["jira-read", "jira-sprint", "jira-worklog", "jira-branch", "jira-start-work", "jira-complete", "jira-link-work"];
+const removed = ["jira-read", "jira-sprint", "jira-worklog", "jira-branch", "jira-start-work", "jira-complete", "jira-link-work", "jira-attachments"];
 for (const file of ["README.md", "CONTRIBUTING.md", "tests/manual-checklist.md"])
   for (const name of removed) check(!new RegExp(`${name}\\b`).test(read(file)), `${file}: still mentions the removed skill ${name}`);
 const used = new Set();

@@ -21,20 +21,12 @@
     "issue",
     "agile",
     "scrum",
-    "sprint",
-    "standup",
-    "board",
-    "jql",
-    "branch",
     "git",
     "mcp",
     "project-management",
-    "worklog",
-    "time-tracking",
     "review",
     "pull-request",
-    "attachments",
-    "images",
-    "download"
+    "acceptance-criteria",
+    "attachments"
   ]
 }

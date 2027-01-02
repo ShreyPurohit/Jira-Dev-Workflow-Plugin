@@ -24,14 +24,21 @@ When you use the Plugin, it may process information such as:
 - Jira issue keys, summaries, and descriptions
 - Acceptance criteria and issue details
 - Comments and activity on Jira issues
+- The contents of files attached to issues
 - Issue statuses and available workflow transitions
 - Issue assignments
 - Assignee and project information returned by your Jira instance
-- Local Git branch names, commit messages, and pull request context (when Git-linking skills are invoked)
+- Local Git branch names, commit messages, and **source code changes**, including uncommitted ones, when you ask for a review, a completion, or a comment about your work
 
 The Plugin processes this information to fulfill the specific tasks you request (e.g., "summarize this issue", "link my work to this issue").
 
-**The Plugin itself does not store, collect, or retain this information.** All processing happens in memory during the immediate request and is subject to the data-handling policies of your AI client and Jira instance.
+The Plugin has no servers, so its authors never receive this information. Your AI client sends it to the AI model you use, under that provider's data policy.
+
+**Files that can stay on your computer:**
+
+- Ticket attachments that the agent downloads, in a temporary folder outside your repository. The agent tells you where. Delete them when you no longer need them.
+- A plan, if you agree to save one. Check that it holds nothing private before you commit it.
+- Your AI client may also keep conversation history.
 
 ## Credentials and Authentication
 
@@ -54,7 +61,7 @@ The Plugin does not maintain its own credential database, backend authentication
 
 The repository provides no hosted backend, analytics service, telemetry system, or database of its own.
 
-- **Local storage:** The Plugin may read/write to your local Git repository and your local file system (as needed to read your changes and save attachments you ask for).
+- **Local storage:** The Plugin may read/write to your local Git repository and your local file system (as needed to read your changes and save ticket attachments).
 - **Remote storage:** Remote access is to Atlassian's Rovo MCP endpoint, your Jira Cloud site, and your Git hosting. This project does not operate those services.
 - **No telemetry:** This repository does not collect usage analytics, crash reports, or telemetry data.
 

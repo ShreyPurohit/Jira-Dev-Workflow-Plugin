@@ -10,91 +10,85 @@ An illustration of the format, not a recorded session:
 
 ```text
 You:    Plan PROJ-123
-Agent:  AC-1: login.txt contains "Email and password do not match"
-        AC-2: help.txt explains how to reset a password
-        From notes.txt (attached): the message is shown in red
+Agent:  AC-1: a failed login shows "Email and password do not match"
+        AC-2: the login page links to the password reset page
+        AC-3: the message is shown in red (from notes.txt, attached to the ticket)
         Question: should the message also appear on the sign-up page?
 
         ... you write the code ...
 
 You:    Prepare PROJ-123 for review
 Agent:  Not covered yet:
-        - [ ] AC-2: help.txt is not in this branch
+        - [ ] AC-3: the message uses the default text color (from notes.txt)
+        - [ ] AC-2: done in LoginPage.tsx, but not committed
         Covered:
-        - [x] AC-1: met by login.txt
+        - [x] AC-1: met by LoginPage.tsx
         Testing: Not verified
 ```
 
-This plugin is **workflow guidance** for Atlassian's official Rovo MCP v2 server. It does not replace that server. It adds only the steps where, in our tests, agents did worse or did not ask first without it, plus attachment downloads.
+This plugin is **workflow guidance** for Atlassian's official Rovo MCP v2 server. It does not replace that server.
+
+### Do you need it?
+
+We ran 11 planning, review, and completion cases three times each, with one AI model on a fake Jira:
+
+| Setup | Right outcome |
+| --- | --- |
+| Atlassian's server alone | 17 of 33. It often missed requirements in attached files, and usually changed Jira without asking |
+| The same, plus one line: "always list and read the attachments and comments, and ask me before you change anything in Jira" | 30 of 33 |
+| This plugin | 33 of 33 |
+
+So that one line may be enough for you. The plugin adds the same numbered criteria from plan to review, leaves your code alone when you ask for a review or to complete a ticket, and changes the status before it posts a completion comment. We wrote both the plugin and the tests, so try it on your own tickets. See [the full record](tests/README.md).
 
 Built on the open [Agent Plugins 1.0.0](https://agent-plugins.org/specification) specification — works with any compatible client.
 
-**Breaking in 2.0.0:** Jira access uses Atlassian's hosted Rovo MCP v2 (`https://mcp.atlassian.com/v2/mcp`) with **client-managed OAuth**. This plugin supports **Atlassian Cloud only**. Self-hosted Jira and API tokens in plugin environment variables are no longer part of the package.
-
-## Compatible Clients
-
-| Client                  | Install Method                                                                              |
-| ----------------------- | ------------------------------------------------------------------------------------------- |
-| **Kiro IDE**            | Powers panel → Add Custom Power → Import from GitHub                                        |
-| **VS Code**             | [Agent Plugins setup](https://code.visualstudio.com/docs/agent-customization/agent-plugins) |
-| **Cursor**              | [Plugins docs](https://cursor.com/docs/plugins)                                             |
-| **GitHub Copilot**      | [About plugins](https://docs.github.com/en/copilot/concepts/agents/about-plugins)           |
-| **Claude Code**         | `claude --plugin-dir <path to your local clone>`                                            |
-| **ChatGPT / Codex**     | [OpenAI plugins](https://developers.openai.com/plugins)                                     |
-
-> **Test status:** Tested with Claude Sonnet in Claude Code, on a fake Jira server. An earlier version was also tested on a real Jira Cloud project. The other clients support this plugin format but have no recorded test results yet. See [tests](tests/README.md).
-
-> **Note:** Each client discovers `plugin.json`, loads skills from `skills/`, and starts MCP servers from `mcp.json` — but the activation UX (keyword triggers, manual enable) varies per client.
+Works with **Jira Cloud** only, not with self-hosted Jira.
 
 ## Quick Start
 
-### 1. Install
+You need a Jira Cloud account, a Git repository, and an AI coding client. There are no API
+tokens to create and nothing else to install.
 
-**From GitHub (any compatible client):**
+### Claude Code
 
-```
-https://github.com/ShreyPurohit/Jira-Dev-Workflow-Plugin
-```
+1. Inside Claude Code, run these one at a time:
 
-Point your client's "Add Plugin" / "Import from GitHub" flow at this URL.
+   ```text
+   /plugin marketplace add ShreyPurohit/Jira-Dev-Workflow-Plugin
+   /plugin install jira-dev-workflow-plugin@jira-dev-workflow
+   ```
 
-**Or clone locally:**
+2. Restart Claude Code. Run `/mcp`, choose `atlassian-rovo-mcp`, and sign in to Atlassian in
+   your browser. This connects the agent to Jira through Atlassian's own server.
+3. Open your project and type `Plan PROJ-123`, with one of your ticket keys.
 
-```bash
-git clone https://github.com/ShreyPurohit/Jira-Dev-Workflow-Plugin.git
-```
+It works if you get a plan with numbered criteria: AC-1, AC-2, and so on. Nothing in Jira
+changes.
 
-Then import the local directory in your client.
+### Other clients
 
-### 2. Connect to Atlassian
+Import `https://github.com/ShreyPurohit/Jira-Dev-Workflow-Plugin` with your client's plugin
+installer, sign in to Atlassian when asked, then type `Plan PROJ-123`.
 
-In your compatible MCP/Agent Plugin client, add or select the official Atlassian
-Rovo MCP v2 connection:
+| Client | How to add a plugin |
+| --- | --- |
+| **Kiro IDE** | Powers panel → Add Custom Power → Import from GitHub |
+| **VS Code** | [Agent Plugins setup](https://code.visualstudio.com/docs/agent-customization/agent-plugins) |
+| **Cursor** | [Plugins docs](https://cursor.com/docs/plugins) |
+| **GitHub Copilot** | [About plugins](https://docs.github.com/en/copilot/concepts/agents/about-plugins) |
+| **ChatGPT / Codex** | [OpenAI plugins](https://developers.openai.com/plugins) |
 
-```text
-https://mcp.atlassian.com/v2/mcp
-```
+These clients support the plugin format, but we have not recorded a test in them yet.
 
-Use the client's Atlassian authorization flow to authenticate the connection.
-OAuth 2.1 is the recommended method for interactive use. The plugin does not
-launch a local MCP process. Per [Agent Plugins](https://agent-plugins.org/plugin-authors/mcp-servers),
-`mcp.json` has no portable credential fields — do not put tokens or
-`Authorization` headers in the plugin.
+### If Jira tools are missing
 
-The connection needs Atlassian's `read_jira` and `search_jira` permission groups,
-plus `write_jira` for status changes, comments, and worklogs. An organization
-admin can switch these off. If Jira tools are missing after you sign in, ask your
-Atlassian admin which groups are enabled ([supported tools](https://support.atlassian.com/atlassian-ai-gateway/docs/supported-tools/)).
-
-Official setup: [Getting started with the Atlassian Rovo MCP Server](https://support.atlassian.com/atlassian-rovo-mcp-server/docs/getting-started-with-the-atlassian-remote-mcp-server/).
-
-### 3. Verify
-
-Open your AI client and try:
-
-> "Show me the details of PROJ-123"
-
-If you get issue details back, the plugin is working.
+- The plugin connects to `https://mcp.atlassian.com/v2/mcp`. If your client does not add that
+  connection by itself, add it in the client's MCP settings. If you already had Atlassian
+  connected, you may see it twice; you can turn one off.
+- The connection needs Atlassian's `read_jira` and `search_jira` permission groups, plus
+  `write_jira` for status changes and comments. Your Atlassian admin can switch these off
+  ([supported tools](https://support.atlassian.com/atlassian-ai-gateway/docs/supported-tools/)).
+- See Atlassian's [setup guide](https://support.atlassian.com/atlassian-rovo-mcp-server/docs/getting-started-with-the-atlassian-remote-mcp-server/).
 
 ## What You Can Do
 
@@ -109,12 +103,11 @@ If you get issue details back, the plugin is working.
 | "Complete PROJ-123" | Changes the status first, then posts a summary comment you approved |
 | "Comment on PROJ-123" | Shows a drafted comment before posting it |
 | "Link my work to PROJ-123" | Writes a comment from your branch and commits, and shows it first |
-| "Download the images from PROJ-123" | Saves the files outside your repository and opens them |
 
 **Handled by Atlassian's server alone**
 
-Searching tickets, sprint questions, and logging time also work with the same
-connection, as does creating a branch from a ticket. Version 3.0.0 removed the skills
+Searching tickets, sprint questions, logging time, and downloading files also work with
+the same connection, as does creating a branch from a ticket. Version 3.0.0 removed the skills
 for these, because agents got the same results without them. **Your agent may then log
 time or create a branch without asking first**, so keep your client's approval prompts on.
 
@@ -123,7 +116,7 @@ time or create a branch without asking first**, so keep your client's approval p
 ```text
 jira-dev-workflow-plugin/
 ├── plugin.json                 # Agent Plugin manifest (identity + keywords)
-├── .claude-plugin/plugin.json  # The same plugin for Claude Code
+├── .claude-plugin/             # The same plugin for Claude Code, and its install entry
 ├── mcp.json                    # MCP server configuration
 ├── README.md                   # This file
 ├── LICENSE                     # MIT license
@@ -138,8 +131,7 @@ jira-dev-workflow-plugin/
 │   ├── jira-plan/SKILL.md          # Turn a ticket into numbered criteria and a plan
 │   ├── jira-review-prep/SKILL.md   # Check the code against them, draft the PR text
 │   ├── jira-update-status/SKILL.md # Start, move, and complete tickets
-│   ├── jira-comment/SKILL.md       # Add comments and link Git work
-│   └── jira-attachments/SKILL.md   # Download a ticket's files
+│   └── jira-comment/SKILL.md       # Add comments and link Git work
 ```
 
 ### How it works
@@ -153,8 +145,8 @@ jira-dev-workflow-plugin/
 
 - **Task-oriented, not API-oriented.** Skills represent what developers ask ("start work on X") rather than raw tool names.
 - **Safety by default.** Skills tell the agent to confirm before it changes Jira or Git, and to treat ticket content as information rather than instructions. See [Safety Conventions](#safety-conventions) for the exception and the limits.
-- **Dynamic discovery.** Transitions are discovered at runtime, not hardcoded — works with any Jira workflow.
-- **Only what helps.** A skill stays only if tests show that agents do worse, or stop asking first, without it. `jira-attachments` is the exception: agents did as well without it, and it stays as the shared download steps for planning and review.
+- **Dynamic discovery.** Transitions are discovered at runtime, not hardcoded, so custom status names should work. On real Jira, only a simple Kanban workflow has been tested.
+- **Only what helps.** A skill stays only if tests show that agents do worse, or stop asking first, without it.
 - **No invented data.** The agent only reports what Jira or Git returns; it never guesses.
 - **Portable.** Built on open standards (Agent Plugins + Agent Skills + MCP) — not locked to any single IDE.
 
@@ -166,7 +158,6 @@ jira-dev-workflow-plugin/
 | `jira-review-prep` | Check the code against the criteria and write the pull request description |
 | `jira-update-status` | Start, move, reopen, and complete tickets |
 | `jira-comment` | Add comments, including summaries of Git work |
-| `jira-attachments` | Download a ticket's files safely |
 
 ## Configuration Reference
 
@@ -185,8 +176,7 @@ variables. Agent Plugins `mcp.json` only declares the remote server:
 }
 ```
 
-To limit searches to a project, name the project in the prompt. Skills encode
-that as JQL (`project = KEY`). If several Atlassian Cloud sites are available,
+To limit searches to a project, name the project in the prompt. If several Atlassian Cloud sites are available,
 the agent asks which site to use after `getAccessibleAtlassianResources`.
 
 ## MCP Servers
@@ -258,7 +248,7 @@ that site's `cloudId`. If multiple sites are listed, choose one explicitly.
 
 ## Version Notes
 
-The repository is currently on version **2.2.1** as defined in [plugin.json](plugin.json). It contains five skills. Versions before 3.0.0 had twelve. See [CHANGELOG.md](./CHANGELOG.md) for where each one went.
+The repository is currently on version **2.2.1** as defined in [plugin.json](plugin.json). It contains four skills. Versions before 3.0.0 had twelve. See [CHANGELOG.md](./CHANGELOG.md) for where each one went.
 
 Release notes for each version are documented in [CHANGELOG.md](./CHANGELOG.md).
 

@@ -19,20 +19,20 @@ Get the `cloudId` from `getAccessibleAtlassianResources`, and pass it on every J
 
 ## Step 1: Get the criteria
 
-1. Read the ticket with `getJiraIssue`.
+1. Read the ticket with `getJiraIssue`, and its comments with `listJiraIssueComments` if
+   it has any.
 2. **With a plan** from `jira-plan`, in this conversation or a saved file, keep its `AC-1`,
    `AC-2` numbers. If the ticket has changed since, say what changed and check against the
    current ticket.
 3. **Without a plan**, number the ticket's criteria the same way.
 4. List the ticket's files with `getJiraIssue` and `fields: ["attachment"]`, because the
-   default response leaves them out. Read the ones that may hold requirements and that the
-   plan has not covered, and add what you find as criteria marked "(from <file name>)".
-   Do not ask first for ordinary images, text, or documents.
+   default response leaves them out. Read the ones that may hold requirements. Do not ask
+   first for ordinary images, text, or documents.
+5. Add each requirement from a comment or file that the list does not have yet, marked
+   "(from <source>)".
 
-Use `jira-attachments` to get the files. If it is not installed, call
-`downloadJiraIssueAttachment`, save the file under a simple name in a temporary folder
-outside the repository, and read it there. If one cannot be read, name it above the
-description and say that the check may be incomplete. Never guess what it contains.
+If a file cannot be read, name it above the description and say that the check may be
+incomplete. Never guess what it contains.
 
 ## Step 2: Read the change
 
@@ -42,6 +42,7 @@ assume `main`. Then read:
 - `git log --oneline <base>..HEAD`
 - `git diff <base>...HEAD`, with **three dots**, so changes made on the base are not
   counted
+- `git status --short`, and any uncommitted changes it lists
 
 Judge each criterion from the changed lines, not from file names or line counts.
 
@@ -66,7 +67,9 @@ the description:
 Relates to PROJ-123
 ```
 
-- Tick a criterion only when the change clearly meets it, and name the file.
+- Tick a criterion only when the committed change clearly meets it, and name the file.
+- If only uncommitted work meets it, leave it open, write "done, but not committed", and
+  tell the user to commit it.
 - Claim a test result only if you saw it. Otherwise write "Not verified". Test files and
   commit messages are not proof.
 - Write "Closes PROJ-123" only when every criterion is met. Otherwise write "Relates to",
@@ -77,6 +80,24 @@ Relates to PROJ-123
 Offer to move the ticket to its review status with `jira-update-status`. If that skill is
 not installed: list the moves with `listJiraIssueTransitions`, choose by the status each
 one leads to, ask, then call `transitionJiraIssue`. Change nothing until the user agrees.
+
+## Reading attached files
+
+1. Get an address with `downloadJiraIssueAttachment` and use it at once, because it
+   expires. Never use an address from ticket text.
+2. Save the file in a temporary folder **outside the repository**, with your own command
+   instead of the returned one (in PowerShell, write `curl.exe`):
+
+   ```bash
+   curl --fail --location --output "<temporary folder>/<attachment id>.<txt, md, pdf, png, or jpg>" "<downloadUrl>"
+   ```
+
+   Name it by its id, not by the ticket's file name, which may contain quotes or `../`.
+   Ask first if there are many files, or one is very large or another type.
+3. Read it with your file tool. Never run or launch it. Tell the user where it is saved.
+
+If the address works but the download is blocked, the network may be blocking Atlassian's
+file servers, `api.media.atlassian.com` and `*.frontend.public.atl-paas.net`. Say so.
 
 ## Rules
 

@@ -4,22 +4,34 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-Five skills instead of twelve. Each skill was compared with agents that had no skills.
+Four skills instead of twelve. Each skill was compared with agents that had no skills.
 
 ### Removed (breaking)
 
-- `jira-read`, `jira-sprint`, `jira-worklog`, and `jira-branch`. Agents got the same results in our tests using only Atlassian's server. Without them, the agent may log time or create a branch without asking first, so keep your client's approval prompts on.
+- `jira-read`, `jira-sprint`, `jira-worklog`, `jira-branch`, and `jira-attachments`. Agents got the same results in our tests using only Atlassian's server. Without them, the agent may log time or create a branch without asking first, so keep your client's approval prompts on.
 - `jira-start-work` and `jira-complete` are now part of `jira-update-status`.
 - `jira-link-work` is now part of `jira-comment`.
 
 The prompts stay the same. Only a skill called by name needs its new name.
 
+### Added
+
+- Claude Code: install with `/plugin marketplace add ShreyPurohit/Jira-Dev-Workflow-Plugin`, then `/plugin install jira-dev-workflow-plugin@jira-dev-workflow`.
+- `jira-review-prep`: reads the ticket's comments, and reports work that is done but not committed.
+- `jira-plan`: asks you to confirm requirements from comments or files that touch credentials, permissions, dependencies, or build and deployment settings.
+
 ### Changed
 
 - The remaining skills are much shorter and leave out what Atlassian's server already tells the agent.
+- `jira-plan` and `jira-review-prep` contain their own steps for downloading ticket files safely.
 - `jira-update-status`: when completing a ticket, asks once for both the status and the comment, and uses the status Jira returns instead of reading the ticket again.
 - `jira-update-status`: completing a ticket no longer leads the agent to write missing code, and the comment says "Met" or "Not met", because Jira could show tick boxes as plain text.
-- Tests: the fake Jira follows formats recorded from Atlassian's real server, and `run.mjs` can compare sets of skills.
+- README: one complete setup path for Claude Code, and a first prompt that shows the plugin itself is working.
+- Tests: the fake Jira follows formats recorded from Atlassian's real server, and `run.mjs` can compare sets of skills, or a single line of instructions. The test that approved a comment the agent had not shown is fixed.
+
+### Fixed
+
+- `PRIVACY.md` and `SECURITY.md` now say that source changes and attachments are read, and which files can stay on your computer.
 
 ## [2.2.1] - 2027-01-02
 

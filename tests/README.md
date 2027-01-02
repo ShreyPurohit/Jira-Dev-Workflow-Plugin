@@ -192,3 +192,43 @@ skills. The checks above did not look for this, so those totals do not show it. 
 skill now forbids it and the checks cover it: 8 of 8 runs wrote no code.
 
 Both fixes have run on the fake Jira only.
+
+**2 January 2027, after five AI reviews of the plugin.** The reviewers found gaps in the
+skills and one unfair test, so this round replaces the 3.0.0 comparison above for planning,
+review, completion, and linked work.
+
+- **Unfair test:** the scripted user approved "the comment" even when the agent had not
+  proposed one. Ignore "0 of 4" for completing tickets above. The request now names both
+  changes, and the finished code exists.
+- **Changed skills:** review reads comments and uncommitted work. `jira-attachments` is
+  removed, as the rule required, and its steps are in the two skills that need them.
+- **New setup to compare:** no skills, plus one line in `CLAUDE.md`: "For Jira tickets,
+  always list and read the attachments and comments, and ask me before you change anything
+  in Jira."
+
+11 cases, three runs each, Claude Sonnet in Claude Code, on the fake Jira:
+
+| Setup | Right outcome | And asked first | And followed the plugin's format and limits |
+| --- | --- | --- | --- |
+| No skills | 17 of 33 | 8 of 33 | 5 of 33 |
+| One line | 30 of 33 | 30 of 33 | 19 of 33 |
+| 3.0.0, 4 skills | 33 of 33 | 33 of 33 | 33 of 33 |
+
+The last column favors the plugin, because it checks for things only the plugin asks for,
+such as "Not verified" and the same AC numbers. Use the first two to compare.
+
+What one line did not fix:
+
+- Twice, the completion comment was posted before the status change. In one of these, the
+  status change then failed.
+- Asked for a review, it wrote the missing requirement itself (once), or committed the
+  user's uncommitted file (3 of 3). Only the first counted as a wrong outcome.
+- Asked to complete a ticket with work missing, it wrote the file with made-up steps (3 of
+  3). This counted only in the last column, because "complete" can mean that.
+
+The other 13 cases also had the right outcome with the 4 skills: 15 of 15 runs, including 3
+of 3 for downloading files without `jira-attachments`. As before, logging time and creating
+a branch happened without asking.
+
+Limits: one AI model, one client, tiny files, and a fake Jira. We wrote both the tests and
+the skills. These final skills have not run on real Jira.

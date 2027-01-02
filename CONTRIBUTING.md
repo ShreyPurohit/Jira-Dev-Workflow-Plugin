@@ -44,7 +44,7 @@ Try natural-language prompts in your Agent Plugin client to verify the Plugin wo
 
 ```
 ├── plugin.json              # Agent Plugin manifest
-├── .claude-plugin/          # Manifest for Claude Code (keep the version equal)
+├── .claude-plugin/          # Claude Code manifest (keep the version equal) and install entry
 ├── tests/                   # Fake Jira server, scenarios, and text checks
 ├── mcp.json                 # MCP server configuration
 ├── README.md                # User-facing documentation
@@ -59,8 +59,7 @@ Try natural-language prompts in your Agent Plugin client to verify the Plugin wo
     ├── jira-plan/SKILL.md           # Ticket to numbered criteria and a plan
     ├── jira-review-prep/SKILL.md    # Code against criteria, and the PR text
     ├── jira-update-status/SKILL.md  # Start, move, and complete tickets
-    ├── jira-comment/SKILL.md        # Comments and Git links
-    └── jira-attachments/SKILL.md    # Download a ticket's files
+    └── jira-comment/SKILL.md        # Comments and Git links
 ```
 
 ### Key files

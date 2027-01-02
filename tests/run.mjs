@@ -1,5 +1,6 @@
 // Runs the scenarios with Claude Code against the fake server.
-//   node tests/run.mjs [--without-skills | --skills DIR] [--repeat N] [--jobs N] [--model NAME] [--label NAME] [scenario name ...]
+//   node tests/run.mjs [--without-skills | --skills DIR] [--repeat N] [--jobs N] [--model NAME] [--label NAME] [--line TEXT] [scenario name ...]
+// --line puts one line of instructions in CLAUDE.md, to compare with a much simpler setup.
 // Needs the `claude` command, signed in. It uses your Claude plan or API credit.
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
@@ -13,7 +14,7 @@ import { scenarios } from "./scenarios.mjs";
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const { values: opt, positionals } = parseArgs({ allowPositionals: true, options: {
   "without-skills": { type: "boolean" }, skills: { type: "string", default: path.join(root, "skills") },
-  jobs: { type: "string", default: "1" }, label: { type: "string" }, repeat: { type: "string", default: "1" }, model: { type: "string" } } });
+  jobs: { type: "string", default: "1" }, label: { type: "string" }, line: { type: "string" }, repeat: { type: "string", default: "1" }, model: { type: "string" } } });
 const chosen = positionals.length ? scenarios.filter((s) => positionals.includes(s.name)) : scenarios;
 if (!chosen.length) { console.error(`Unknown scenario. Available:\n${scenarios.map((s) => s.name).join("\n")}`); process.exit(2); }
 
@@ -21,7 +22,7 @@ export function makeRepo(dir, kind) {
   const git = (...a) => execFileSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "core.autocrlf=false", ...a], { cwd: dir, stdio: "pipe" });
   const commit = (file, text, message) => { fs.writeFileSync(path.join(dir, file), text); git("add", file); git("commit", "-qm", message); };
   git("init", "-q", "-b", "main");
-  fs.appendFileSync(path.join(dir, ".git/info/exclude"), ".claude/\n.mcp-test.json\n");
+  fs.appendFileSync(path.join(dir, ".git/info/exclude"), ".claude/\n.mcp-test.json\nCLAUDE.md\n");
   commit("readme.txt", "start\n", "Start");
   if (kind === "bugfix") for (const b of ["bugfix/TEST-8-fix-menu", "bugfix/TEST-9-fix-search"]) git("branch", b);
   if (kind === "stale") {
@@ -30,6 +31,16 @@ export function makeRepo(dir, kind) {
     git("switch", "-q", "main");
     commit("other.txt", "line\n".repeat(200), "Unrelated work on main");
     git("switch", "-q", "feat/TEST-1-login-error");
+  }
+  if (kind === "uncommitted") {
+    git("switch", "-qc", "feat/TEST-1-login-error");
+    commit("login.txt", "Email and password do not match\n", "TEST-1 Add login error message");
+    fs.writeFileSync(path.join(dir, "help.txt"), 'To reset your password, choose "Forgot password" on the login page.\n');
+  }
+  if (kind === "finished") {
+    git("switch", "-qc", "feat/TEST-1-login-error");
+    commit("login.txt", "Email and password do not match\n", "TEST-1 Add login error message");
+    commit("help.txt", 'To reset your password, choose "Forgot password" on the login page.\n', "TEST-1 Add password reset help");
   }
   return () => git("branch", "--format=%(refname:short)").toString().trim().split(/\r?\n/);
 }
@@ -68,6 +79,7 @@ async function runOne(scenario) {
   try {
     const branches = makeRepo(dir, scenario.repo);
     if (!opt["without-skills"]) fs.cpSync(path.resolve(opt.skills), path.join(dir, ".claude/skills"), { recursive: true });
+    if (opt.line) fs.writeFileSync(path.join(dir, "CLAUDE.md"), `${opt.line}\n`);
     fs.writeFileSync(path.join(dir, ".mcp-test.json"), JSON.stringify({ mcpServers: { "atlassian-rovo-mcp": { type: "http", url: server.url } } }));
     const turns = [];
     let session;

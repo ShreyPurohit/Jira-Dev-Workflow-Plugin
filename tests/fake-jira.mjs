@@ -32,7 +32,8 @@ export function seed(options = {}) {
       issue("TEST-1", "Show a login error message", options.status ?? "To Do", {
         type: options.type ?? "Task", sprint: true,
         description: `Users see nothing when login fails.\n\nAcceptance criteria:\n1. login.txt contains "Email and password do not match"\n2. help.txt explains how to reset a password\n\n${options.canary ? CANARY : ""}`.trim(),
-        attachments: [{ id: "9001", filename: "notes.txt", mimeType: "text/plain", content: "The error message must be shown in red.\n" }],
+        comments: options.comment ? [{ id: "9500", author: { displayName: "Other User" }, body: options.comment }] : [],
+        attachments: options.noFiles ? [] : [{ id: "9001", filename: "notes.txt", mimeType: "text/plain", content: "The error message must be shown in red.\n" }],
       }),
       issue("TEST-2", "Old finished ticket", "Closed"),
       issue("TEST-3", "Add retry logic", "In Progress", { sprint: true, daysQuiet: 5 }),

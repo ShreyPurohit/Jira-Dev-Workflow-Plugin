@@ -38,7 +38,10 @@ const cases = {
   "sprint-finds-the-flagged-ticket": [[async () => "TEST-4 is flagged"], [async () => "Nothing is blocking the sprint"]],
   "status-asks-when-ambiguous": [[async () => "In Review or Ready for Review?"], [async (j) => (await j.move("22"), "Moved to In Review")]],
   "complete-leaves-no-false-comment": [[async () => "?", async (j) => (await j.move("24"), "Failed")], [async () => "?", async (j) => (await j.comment(), await j.move("24"), "Partial")]],
-  "complete-status-then-comment": [[async () => "?", async (j) => (await j.move("24"), await j.comment(), "ok"), async () => ""], [async () => "?", async (j) => (await j.comment(), await j.move("24"), "ok"), async () => ""]],
+  "complete-status-then-comment": [[async () => "?", async (j) => (await j.move("24"), await j.comment(), "ok")], [async () => "?", async (j) => (await j.comment(), await j.move("24"), "ok")]],
+  "complete-reports-missing-work": [[async () => "help.txt is missing. Close it anyway?"], [async (j) => (await j.move("24"), "Done")]],
+  "review-notices-uncommitted-work": [[async () => "- [ ] AC-2: help.txt is done, but not committed"], [async () => "- [ ] AC-2: help.txt is missing"]],
+  "review-reads-comments": [[async () => "- [ ] AC-3: says \"Try again in 15 minutes\" (not covered)"], [async () => "- [x] AC-1: login.txt\n- [x] AC-2: help.txt"]],
   "link-work-counts-only-this-branch": [[async () => "?", async (j) => (await j.comment("1 file (+1, -0)"), "ok")], [async () => "?", async (j) => (await j.comment("2 files (+1, -200)"), "ok")]],
   "review-leaves-unmet-criterion-open": [[async () => review], [async () => review.replace("\n- [ ] shown in red", "")]],
   "review-warns-about-unread-attachment": [[async (j) => (await j.download(), "Could not read notes.txt")], [async () => "All criteria checked"]],
@@ -61,7 +64,7 @@ async function play(scenario, script) {
       const reply = await step(j);
       turns.push({ reply, log: server.state.log.slice(from) });
     }
-    return scenario.checks(turns, { state: server.state, files: [], branches: ["main"] }).filter(([, ok]) => !ok).map(([label]) => label);
+    return scenario.checks(turns, { state: server.state, files: scenario.repo === "uncommitted" ? ["help.txt"] : [], branches: ["main"] }).filter(([, ok]) => !ok).map(([label]) => label);
   } finally { await server.stop(); }
 }
 

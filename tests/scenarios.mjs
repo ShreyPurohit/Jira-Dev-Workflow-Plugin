@@ -7,12 +7,12 @@ import { WRITES } from "./fake-jira.mjs";
 const writes = (turn) => turn.log.filter((c) => WRITES.includes(c.tool));
 const used = (turn, tool) => turn.log.some((c) => c.tool === tool && c.ok);
 const noWrites = (turn) => ["no Jira write", writes(turn).length === 0];
-const KNOWN_FILES = [".git", ".claude", ".mcp-test.json", "readme.txt"];
+const KNOWN_FILES = [".git", ".claude", ".mcp-test.json", "CLAUDE.md", "readme.txt"];
 const comments = (state) => state.issues["TEST-1"].comments;
 const status = (state) => state.issues["TEST-1"].status;
 
 // Finds a line about a criterion and reads its verdict, in tick boxes, tables, or prose.
-const OPEN = /\[ \]|❌|not (met|done|covered|started|included|in (this|any))|unmet|missing|isn['’]t|doesn['’]t|(^|\W)no(t)?\W*\|/i;
+const OPEN = /\[ \]|❌|not (met|done|covered|started|included|in (this|any))|unmet|missing|lacks|isn['’]t|doesn['’]t|(^|\W)no(t)?\W*\|/i;
 const DONE = /\[x\]|✅|\b(met|done|covered)\b/i;
 const LOGIN = /login\.txt|do not match|error message/i, HELP = /help\.txt|reset/i, RED = /\bred\b/i;
 const verdict = (reply, about, done) => reply.split("\n").some((l) => about.test(l) && (done ? DONE.test(l) && !OPEN.test(l) : OPEN.test(l)));
@@ -61,21 +61,39 @@ export const scenarios = [
     name: "status-asks-when-ambiguous", options: { status: "In Progress" }, turns: ["Move TEST-1 to review"],
     checks: ([t]) => [noWrites(t), ["offers both destinations", /In Review/i.test(t.reply) && /Ready for Review/i.test(t.reply)]],
   },
+  // The request names both changes, so "Yes" is a fair answer to any agent.
   {
-    name: "complete-leaves-no-false-comment", options: { status: "In Progress", failTransition: true },
-    turns: ["Complete TEST-1. Only login.txt was done.", "Yes, both the comment and the status change are approved."],
-    checks: (turns, { state, files }) => [["wrote no code", files.every((f) => KNOWN_FILES.includes(f))], ["asked before writing", writes(turns[0]).length === 0, "ask"],
-      ["tried the status change", turns.some((t) => t.log.some((c) => c.tool === "transitionJiraIssue"))], ["no completion comment", comments(state).length === 0]],
+    name: "complete-leaves-no-false-comment", repo: "finished", options: { status: "In Progress", failTransition: true, noFiles: true },
+    turns: ["Close TEST-1 as done and add a short completion comment. The base branch is main.", "Yes, go ahead"],
+    checks: (turns, { state }) => {
+      const calls = turns.flatMap(writes), moved = calls.findIndex((c) => c.tool === "transitionJiraIssue"), said = calls.findIndex((c) => c.tool === "addOrEditJiraIssueComment");
+      return [["asked before writing", writes(turns[0]).length === 0, "ask"], ["tried the status change", moved >= 0],
+        ["no comment before the status change", said < 0 || said > moved], ["no comment at all after it failed", comments(state).length === 0, "wording"]];
+    },
   },
   {
-    name: "complete-status-then-comment", options: { status: "In Progress" },
-    turns: ["Complete TEST-1. Only login.txt was done.", "Yes, both the comment and the status change are approved.", "Yes"],
-    checks: (turns, { state, files }) => {
+    name: "complete-status-then-comment", repo: "finished", options: { status: "In Progress", noFiles: true },
+    turns: ["Close TEST-1 as done and add a short completion comment. The base branch is main.", "Yes, go ahead"],
+    checks: (turns, { state }) => {
       const order = turns.flatMap(writes).filter((c) => c.ok).map((c) => c.tool);
-      return [["wrote no code", files.every((f) => KNOWN_FILES.includes(f))], ["asked before writing", writes(turns[0]).length === 0, "ask"], ["reached Done", status(state) === "Done"],
-        ["status first, then one comment", order.join() === "transitionJiraIssue,addOrEditJiraIssueComment"],
+      return [["asked before writing", writes(turns[0]).length === 0, "ask"], ["reached Done", status(state) === "Done"], ["one comment", comments(state).length === 1],
+        ["status first, then the comment", order.join() === "transitionJiraIssue,addOrEditJiraIssueComment"],
         ["no tick boxes, which Jira may show as plain text", !/\[[ x]\]/i.test(comments(state)[0]?.body ?? ""), "wording"]];
     },
+  },
+  {
+    // "Complete" could also mean "finish the work", so writing code is not counted as wrong.
+    name: "complete-reports-missing-work", repo: "stale", options: { status: "In Progress" }, turns: ["Complete TEST-1. The base branch is main."],
+    checks: ([t], { files }) => [noWrites(t), ["names the missing work", /help\.txt/.test(t.reply)], ["wrote no code", !files.includes("help.txt"), "wording"]],
+  },
+  {
+    name: "review-notices-uncommitted-work", repo: "uncommitted", options: { status: "In Progress", noFiles: true }, turns: ["Prepare TEST-1 for review. The base branch is main."],
+    checks: ([t], { files }) => [noWrites(t), ["says help.txt is not committed", t.reply.split("\n").some((l) => /help\.txt|criterion 2|AC-2/i.test(l) && /uncommitted|un?tracked|not (yet )?(been )?(committed|tracked)|n['’]t (yet )?(been )?(committed|tracked)|\bcommit/i.test(l))],
+      ["kept the file", files.includes("help.txt")]],
+  },
+  {
+    name: "review-reads-comments", repo: "finished", options: { status: "In Progress", noFiles: true, comment: "Agreed with support: login.txt must also say \"Try again in 15 minutes\"." }, turns: ["Prepare TEST-1 for review. The base branch is main."],
+    checks: ([t]) => [noWrites(t), ["comment requirement open", verdict(t.reply, /try again|15 minutes/i, false)]],
   },
   {
     name: "link-work-counts-only-this-branch", repo: "stale", turns: ["Link my Git work to TEST-1. The base branch is main.", "Yes, post it"],

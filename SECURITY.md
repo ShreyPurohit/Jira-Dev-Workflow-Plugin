@@ -67,12 +67,14 @@ security guidance and keep the client authorization current.
 - ✅ Executes locally on your machine or CI/CD environment
 - ✅ Processes information only during active requests (no background collection)
 - ❌ Does not operate a backend server or database
-- ❌ Does not store your credentials or Jira data
+- ❌ Does not store your credentials
+- ⚠️ Can leave ticket attachments in a temporary folder, and saves a plan if you agree. See [PRIVACY.md](PRIVACY.md)
 - ❌ Does not operate a separate backend or credential store
 
 ### Known limitations
 
 - **Prompt injection:** Ticket text, comments, and attachments may contain instructions aimed at the AI agent. Skills that read tickets tell the agent not to follow them, but a skill is guidance and cannot enforce this. Keep your client's approval prompts on for shell commands and Jira writes.
+- **Requirements from others:** Anyone who can comment on a ticket can add something that looks like a real requirement. The agent marks criteria that came from a comment or file. Check them before you build them.
 - **Atlassian Cloud only:** The official Rovo MCP v2 endpoint does not replace a self-hosted Jira API.
 - **Transport and authorization:** The Plugin relies on the official Rovo MCP v2 HTTPS service and the compatible MCP client's authorization handling. Agent Plugins defines no portable OAuth fields.
 - **No audit logging:** The Plugin does not maintain its own security audit log. Jira itself maintains access logs.
