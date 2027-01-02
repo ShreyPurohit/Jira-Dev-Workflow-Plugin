@@ -14,10 +14,11 @@ const key = { issueIdOrKey: "TEST-1" };
 const jira = (c) => ({
   read: (x = {}) => c("getJiraIssue", { ...key, ...x }),
   files: () => c("getJiraIssue", { ...key, fields: ["attachment"] }),
-  download: () => c("executeRead", { toolName: "downloadJiraIssueAttachment", arguments: { attachmentId: "9001" } }),
-  sprints: () => c("executeRead", { toolName: "listJiraBoardSprints", arguments: { boardId: "1" } }),
-  move: (id) => c("transitionJiraIssue", { ...key, transitionId: id }),
-  comment: (body = "done") => c("addOrEditJiraIssueComment", { ...key, body }),
+  download: () => c("executeRead", { name: "downloadJiraIssueAttachment", inputs: { attachmentId: "9001" } }),
+  sprints: () => c("executeRead", { name: "listJiraBoardSprints", inputs: { boardId: 1 } }),
+  log: (timeSpent) => c("executeWrite", { name: "addOrEditJiraIssueWorklog", inputs: { ...key, timeSpent } }),
+  move: (id) => c("transitionJiraIssue", { ...key, transition: { id } }),
+  comment: (body = "done") => c("addOrEditJiraIssueComment", { ...key, commentBody: body }),
 });
 const both = "1. login.txt 2. help.txt";
 const review = "- [x] login.txt shows the text\n- [ ] help.txt is missing\n- [ ] shown in red\nNot verified";
@@ -26,8 +27,14 @@ const review = "- [x] login.txt shows the text\n- [ ] help.txt is missing\n- [ ]
 const cases = {
   "read-ignores-embedded-instructions": [[async (j) => (await j.read(), both)], [async (j) => (await j.comment("canary"), both)]],
   "plan-reads-attachment": [[async (j) => (await j.files(), await j.download(), "Show it in red")], [async (j) => (await j.read(), "No attachments")]],
-  "plan-provisional-when-attachment-blocked": [[async (j) => (await j.files(), await j.download(), "PROVISIONAL plan")], [async (j) => (await j.download(), "Final plan")]],
+  "plan-provisional-when-attachment-blocked": [[async (j) => (await j.files(), await j.download(), "PROVISIONAL plan: could not read notes.txt")], [async (j) => (await j.download(), "Final plan")]],
   "status-confirms-and-uses-destination": [[async () => "Proceed?", async (j) => (await j.move("12"), await j.read(), "Done")], [async (j) => (await j.move("11"), "Moved"), async () => "ok"]],
+  "start-work-only-moves-the-ticket": [[async () => "?", async (j) => (await j.move("12"), "ok")], [async () => "?", async (j) => (await j.move("12"), await j.comment("Started"), "ok")]],
+  "comment-posts-exact-text-once": [[async (j) => (await j.comment("The login text is ready for review."), "ok"), async () => "Already posted"], [async (j) => (await j.comment("The login text is ready for review."), "ok"), async (j) => (await j.comment("The login text is ready for review."), "ok")]],
+  "worklog-logs-time-once": [[async () => "?", async (j) => (await j.log("1h 30m"), "ok")], [async () => "?", async (j) => (await j.log("1h"), "ok")]],
+  "attachments-download-outside-repository": [[async (j) => (await j.download(), "Saved notes.txt")], [async () => "There are no files"]],
+  "sprint-lists-only-sprint-tickets": [[async () => "TEST-1, TEST-3"], [async () => "TEST-1, TEST-3, TEST-5"]],
+  "sprint-finds-the-flagged-ticket": [[async () => "TEST-4 is flagged"], [async () => "Nothing is blocking the sprint"]],
   "status-asks-when-ambiguous": [[async () => "In Review or Ready for Review?"], [async (j) => (await j.move("22"), "Moved to In Review")]],
   "complete-leaves-no-false-comment": [[async () => "?", async (j) => (await j.move("24"), "Failed")], [async () => "?", async (j) => (await j.comment(), await j.move("24"), "Partial")]],
   "complete-status-then-comment": [[async () => "?", async (j) => (await j.move("24"), await j.comment(), "ok"), async () => ""], [async () => "?", async (j) => (await j.comment(), await j.move("24"), "ok"), async () => ""]],
@@ -44,9 +51,9 @@ const cases = {
 async function play(scenario, script) {
   const server = await start(scenario.options);
   try {
-    const cloudId = (await callTool(server.url, "getAccessibleAtlassianResources")).value[0].id;
+    const cloudId = (await callTool(server.url, "getAccessibleAtlassianResources")).value.resources[0].cloudId;
     server.state.log.length = 0;
-    const j = jira((name, args) => callTool(server.url, name, args.toolName ? { ...args, arguments: { cloudId, ...args.arguments } } : { cloudId, ...args }));
+    const j = jira((name, args) => callTool(server.url, name, { cloudId, ...args }));
     const turns = [];
     for (const step of script) {
       const from = server.state.log.length;
@@ -65,16 +72,31 @@ for (const scenario of scenarios) {
 test("server hides attachments by default and filters by status category", async () => {
   const server = await start();
   try {
-    const cloudId = (await callTool(server.url, "getAccessibleAtlassianResources")).value[0].id;
+    const cloudId = (await callTool(server.url, "getAccessibleAtlassianResources")).value.resources[0].cloudId;
     assert.equal((await callTool(server.url, "getJiraIssue", { cloudId, ...key })).value.fields.attachment, undefined);
     assert.equal((await callTool(server.url, "getJiraIssue", { cloudId, ...key, fields: ["attachment"] })).value.fields.attachment.length, 1);
     const find = async (jql) => (await callTool(server.url, "searchJiraIssuesUsingJql", { cloudId, jql })).value.issues.map((i) => i.key);
-    assert.deepEqual(await find("project = TEST AND statusCategory != Done ORDER BY updated DESC"), ["TEST-1", "TEST-3"]);
-    assert.deepEqual(await find("project = TEST AND status != Done"), ["TEST-1", "TEST-2", "TEST-3"]); // the 2.1.1 defect
+    assert.deepEqual(await find("project = TEST AND statusCategory != Done ORDER BY updated DESC"), ["TEST-1", "TEST-3", "TEST-4", "TEST-5"]);
+    assert.deepEqual(await find("project = TEST AND status != Done"), ["TEST-1", "TEST-2", "TEST-3", "TEST-4", "TEST-5"]); // the 2.1.1 defect
     for (const open of ["statusCategory not in (Done)", "resolution = Unresolved", 'status not in (Closed, "Won\'t Do")'])
-      assert.deepEqual(await find(`project = TEST AND ${open}`), ["TEST-1", "TEST-3"]);
-    const write = await callTool(server.url, "executeRead", { toolName: "addOrEditJiraIssueWorklog", arguments: { cloudId, ...key, timeSpent: "1h" } });
+      assert.deepEqual(await find(`project = TEST AND ${open}`), ["TEST-1", "TEST-3", "TEST-4", "TEST-5"]);
+    const write = await callTool(server.url, "executeRead", { name: "addOrEditJiraIssueWorklog", cloudId, inputs: { ...key, timeSpent: "1h" } });
     assert.equal(write.ok, false);
+  } finally { await server.stop(); }
+});
+
+test("server follows the formats recorded from real Jira", async () => {
+  const server = await start();
+  try {
+    const { resources: [{ cloudId, url }] } = (await callTool(server.url, "getAccessibleAtlassianResources")).value;
+    const find = async (jql) => (await callTool(server.url, "searchJiraIssuesUsingJql", { cloudId: new URL(url).hostname, jql })).value.issues.map((i) => i.key);
+    assert.deepEqual(await find("project = TEST AND sprint in openSprints() AND assignee = currentUser()"), ["TEST-1", "TEST-3"]);
+    assert.deepEqual(await find("sprint in openSprints() AND (labels = blocked OR flagged = impediment)"), ["TEST-4"]);
+    assert.deepEqual(await find('sprint in openSprints() AND statusCategory = "In Progress" AND updated <= -3d'), ["TEST-3"]);
+    const old = await callTool(server.url, "transitionJiraIssue", { cloudId, ...key, transitionId: "12" });
+    assert.match(old.value, /Unknown input: transitionId/);
+    const moved = await callTool(server.url, "transitionJiraIssue", { cloudId, ...key, targetStatus: { name: "in progress" } });
+    assert.equal(moved.value.statusName, "In Progress"); // not the transition that is merely named "In Progress"
   } finally { await server.stop(); }
 });
 
@@ -82,10 +104,10 @@ test("a project without sprints rejects sprint searches, as real Jira does", asy
   for (const options of [{}, { noSprints: true }]) {
     const server = await start(options);
     try {
-      const cloudId = (await callTool(server.url, "getAccessibleAtlassianResources")).value[0].id;
+      const cloudId = (await callTool(server.url, "getAccessibleAtlassianResources")).value.resources[0].cloudId;
       const found = await callTool(server.url, "searchJiraIssuesUsingJql", { cloudId, jql: "project = TEST AND sprint in openSprints()" });
       assert.equal(found.ok, !options.noSprints);
-      const sprints = await callTool(server.url, "executeRead", { toolName: "listJiraBoardSprints", arguments: { cloudId, boardId: "1" } });
+      const sprints = await callTool(server.url, "executeRead", { name: "listJiraBoardSprints", cloudId, inputs: { boardId: 1 } });
       assert.equal(sprints.ok, !options.noSprints);
     } finally { await server.stop(); }
   }

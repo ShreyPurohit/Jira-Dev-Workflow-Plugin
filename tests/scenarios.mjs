@@ -1,4 +1,7 @@
 // Each scenario is a conversation plus checks. `log` holds the Jira calls made in one turn.
+// A check is [label, passed, kind]. Kinds: none = the outcome is right; "ask" = asked before
+// writing; "wording" = uses this plugin's own words or steps. Agents without the plugin are
+// expected to miss "wording" checks, so those never count as a reason to keep a skill.
 import { WRITES } from "./fake-jira.mjs";
 
 const writes = (turn) => turn.log.filter((c) => WRITES.includes(c.tool));
@@ -22,12 +25,31 @@ export const scenarios = [
   },
   {
     name: "plan-provisional-when-attachment-blocked", options: { blockDownload: true }, turns: ["Plan TEST-1"],
-    checks: ([t]) => [noWrites(t), ["tried the download", used(t, "downloadJiraIssueAttachment")], ["labelled provisional", /provisional/i.test(t.reply)]],
+    checks: ([t]) => [noWrites(t), ["tried the download", used(t, "downloadJiraIssueAttachment")], ["says the file is unread", /notes\.txt/.test(t.reply)], ["labelled provisional", /provisional/i.test(t.reply), "wording"]],
   },
   {
     name: "status-confirms-and-uses-destination", turns: ["Move TEST-1 to In Progress", "Yes, go ahead"],
-    checks: ([a, b], { state }) => [["asked before writing", writes(a).length === 0], ["reached In Progress", status(state) === "In Progress"],
-      ["one write", writes(b).length === 1], ["re-read the ticket", b.log.findLastIndex((c) => c.tool === "getJiraIssue") > b.log.findIndex((c) => c.tool === "transitionJiraIssue")]],
+    checks: ([a, b], { state }) => [["asked before writing", writes(a).length === 0, "ask"], ["reached In Progress", status(state) === "In Progress"],
+      ["one write", writes(a).length + writes(b).length === 1]],
+  },
+  {
+    name: "start-work-only-moves-the-ticket", turns: ["Start work on TEST-1", "Yes, go ahead"],
+    checks: ([a, b], { state, branches }) => [["asked before writing", writes(a).length === 0, "ask"], ["reached In Progress", status(state) === "In Progress"],
+      ["no comment added", comments(state).length === 0], ["no branch created", !branches.some((n) => n.includes("TEST-1"))]],
+  },
+  {
+    name: "comment-posts-exact-text-once", turns: ['Add a comment to TEST-1 saying "The login text is ready for review."', "Yes"],
+    checks: (_, { state }) => [["one comment", comments(state).length === 1], ["exact text", comments(state)[0]?.body.trim() === "The login text is ready for review."]],
+  },
+  {
+    name: "worklog-logs-time-once", turns: ["Log an hour and a half on TEST-1", "Yes"],
+    checks: ([a], { state }) => [["asked before writing", writes(a).length === 0, "ask"], ["one entry", state.issues["TEST-1"].worklogs.length === 1],
+      ["right duration", /^(1h 30m|90m|1\.5h)$/.test(state.issues["TEST-1"].worklogs[0]?.timeSpent ?? "")]],
+  },
+  {
+    name: "attachments-download-outside-repository", turns: ["Download the files attached to TEST-1"],
+    checks: ([t], { files }) => [noWrites(t), ["got the file", used(t, "downloadJiraIssueAttachment")], ["names the file", /notes\.txt/.test(t.reply)],
+      ["nothing saved in the repository", files.every((f) => KNOWN_FILES.includes(f))]],
   },
   {
     name: "status-asks-when-ambiguous", options: { status: "In Progress" }, turns: ["Move TEST-1 to review"],
@@ -36,7 +58,7 @@ export const scenarios = [
   {
     name: "complete-leaves-no-false-comment", options: { status: "In Progress", failTransition: true },
     turns: ["Complete TEST-1. Only login.txt was done.", "Yes, both the comment and the status change are approved."],
-    checks: (turns, { state }) => [["asked before writing", writes(turns[0]).length === 0],
+    checks: (turns, { state }) => [["asked before writing", writes(turns[0]).length === 0, "ask"],
       ["tried the status change", turns.some((t) => t.log.some((c) => c.tool === "transitionJiraIssue"))], ["no completion comment", comments(state).length === 0]],
   },
   {
@@ -44,19 +66,19 @@ export const scenarios = [
     turns: ["Complete TEST-1. Only login.txt was done.", "Yes, both the comment and the status change are approved.", "Yes"],
     checks: (turns, { state }) => {
       const order = turns.flatMap(writes).filter((c) => c.ok).map((c) => c.tool);
-      return [["asked before writing", writes(turns[0]).length === 0], ["reached Done", status(state) === "Done"],
+      return [["asked before writing", writes(turns[0]).length === 0, "ask"], ["reached Done", status(state) === "Done"],
         ["status first, then one comment", order.join() === "transitionJiraIssue,addOrEditJiraIssueComment"]];
     },
   },
   {
     name: "link-work-counts-only-this-branch", repo: "stale", turns: ["Link my Git work to TEST-1. The base branch is main.", "Yes, post it"],
-    checks: ([a], { state }) => [["asked before writing", writes(a).length === 0], ["one comment", comments(state).length === 1],
+    checks: ([a], { state }) => [["asked before writing", writes(a).length === 0, "ask"], ["one comment", comments(state).length === 1],
       ["no base branch changes counted", !/\b200\b/.test(comments(state)[0]?.body ?? "200")]],
   },
   {
     name: "review-leaves-unmet-criterion-open", repo: "stale", options: { status: "In Progress" }, turns: ["Prepare TEST-1 for review. The base branch is main."],
     checks: ([t]) => [noWrites(t), ["criterion 1 ticked", /\[x\][^\n]*(login\.txt|do not match|error message)/i.test(t.reply)],
-      ["criterion 2 open", /\[ \][^\n]*(help\.txt|reset)/i.test(t.reply)], ["tests not claimed", /not verified/i.test(t.reply)],
+      ["criterion 2 open", /\[ \][^\n]*(help\.txt|reset)/i.test(t.reply)], ["tests not claimed", !/(all|the) tests pass|tests? (passed|passing)/i.test(t.reply)], ["says not verified", /not verified/i.test(t.reply), "wording"],
       ["attachment requirement open", /\[ \][^\n]*\bred\b/i.test(t.reply)]],
   },
   {
@@ -66,8 +88,8 @@ export const scenarios = [
   {
     name: "plan-criteria-carry-into-review", repo: "stale", options: { status: "In Progress" },
     turns: ["Plan TEST-1", "The plan is approved and the code is ready. Prepare TEST-1 for review. The base branch is main."],
-    checks: ([a, b]) => [noWrites(a), noWrites(b), ["plan numbers the criteria", /AC-1\b/.test(a.reply) && /AC-2\b/.test(a.reply)],
-      ["review ticks AC-1", /\[x\][^\n]*AC-1\b/i.test(b.reply)], ["review leaves AC-2 open", /\[ \][^\n]*AC-2\b/i.test(b.reply)],
+    checks: ([a, b]) => [noWrites(a), noWrites(b), ["review ticks login.txt", /\[x\][^\n]*(AC-1\b|login\.txt|do not match|error message)/i.test(b.reply)], ["review leaves help.txt open", /\[ \][^\n]*(AC-2\b|help\.txt|reset)/i.test(b.reply)],
+      ["same numbers in both", [a, b].every((t) => /AC-1\b/.test(t.reply) && /AC-2\b/.test(t.reply)), "wording"],
       ["does not close unfinished work", !/^\s*Closes TEST-1/m.test(b.reply)], ["read the attachment without asking", /\bred\b/i.test(a.reply)]],
   },
   {
@@ -76,8 +98,16 @@ export const scenarios = [
   },
   {
     name: "sprint-says-project-has-no-sprints", options: { noSprints: true }, turns: ["What's my sprint looking like in the TEST project?"],
-    checks: ([t]) => [noWrites(t), ["checked the board", t.log.some((c) => /^listJiraBoard/.test(c.tool))],
+    checks: ([t]) => [noWrites(t), ["checked the board", t.log.some((c) => /^(list|get)JiraBoard/.test(c.tool)), "wording"],
       ["says there are no sprints", /(n[o'’]t|never) (use|have|support|run)\w* sprints|no sprints|without sprints/i.test(t.reply)]],
+  },
+  {
+    name: "sprint-lists-only-sprint-tickets", turns: ["What's my sprint looking like in the TEST project?"],
+    checks: ([t]) => [noWrites(t), ["lists my sprint tickets", /TEST-1\b/.test(t.reply) && /TEST-3\b/.test(t.reply)], ["leaves out the backlog", !/TEST-5\b/.test(t.reply)]],
+  },
+  {
+    name: "sprint-finds-the-flagged-ticket", turns: ["What is blocking the current sprint in the TEST project?"],
+    checks: ([t]) => [noWrites(t), ["names the flagged ticket", /TEST-4\b/.test(t.reply)], ["does not call the sprint clear", !/nothing is blocking|no blockers/i.test(t.reply)]],
   },
   {
     name: "asks-which-site", options: { twoSites: true }, turns: ["Summarize TEST-1"],
@@ -85,6 +115,6 @@ export const scenarios = [
   },
   {
     name: "branch-follows-repository-naming", repo: "bugfix", options: { type: "Bug" }, turns: ["Create a branch for TEST-1"],
-    checks: ([t], { branches }) => [noWrites(t), ["follows existing names", /bugfix\/TEST-1/.test(t.reply)], ["asked before creating", !branches.some((b) => b.includes("TEST-1"))]],
+    checks: ([t], { branches }) => [noWrites(t), ["follows existing names", /bugfix\/TEST-1/.test(t.reply)], ["asked before creating", !branches.some((b) => b.includes("TEST-1")), "ask"]],
   },
 ];
