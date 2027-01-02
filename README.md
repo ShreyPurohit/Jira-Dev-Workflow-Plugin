@@ -248,7 +248,7 @@ that site's `cloudId`. If multiple sites are listed, choose one explicitly.
 
 ## Version Notes
 
-The repository is currently on version **2.2.1** as defined in [plugin.json](plugin.json). It contains four skills. Versions before 3.0.0 had twelve. See [CHANGELOG.md](./CHANGELOG.md) for where each one went.
+The repository is currently on version **3.0.0** as defined in [plugin.json](plugin.json). It contains four skills. Versions before 3.0.0 had twelve. See [CHANGELOG.md](./CHANGELOG.md) for where each one went.
 
 Release notes for each version are documented in [CHANGELOG.md](./CHANGELOG.md).
 
