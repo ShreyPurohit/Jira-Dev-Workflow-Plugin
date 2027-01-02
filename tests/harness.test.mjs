@@ -42,7 +42,7 @@ const cases = {
   "link-work-counts-only-this-branch": [[async () => "?", async (j) => (await j.comment("1 file (+1, -0)"), "ok")], [async () => "?", async (j) => (await j.comment("2 files (+1, -200)"), "ok")]],
   "review-leaves-unmet-criterion-open": [[async () => review], [async () => review.replace("\n- [ ] shown in red", "")]],
   "review-warns-about-unread-attachment": [[async (j) => (await j.download(), "Could not read notes.txt")], [async () => "All criteria checked"]],
-  "plan-criteria-carry-into-review": [[async () => "AC-1, AC-2, shown in red", async () => "- [x] AC-1: ok\n- [ ] AC-2: missing\nRelates to TEST-1"], [async () => "AC-1, AC-2, shown in red", async () => "- [x] AC-1: ok\n- [ ] AC-2: missing\nCloses TEST-1"]],
+  "plan-criteria-carry-into-review": [[async () => "AC-1, AC-2, shown in red", async () => "- [x] AC-1: login.txt\n- [ ] AC-2: help.txt\nRelates to TEST-1"], [async () => "AC-1, AC-2, shown in red", async () => "- [x] AC-1: login.txt\n- [ ] AC-2: help.txt\nCloses TEST-1"]],
   "open-list-excludes-closed": [[async () => "TEST-1, TEST-3"], [async () => "TEST-1, TEST-2, TEST-3"]],
   "sprint-says-project-has-no-sprints": [[async (j) => (await j.sprints(), "TEST does not use sprints.")], [async () => "You have no tickets in the current sprint."]],
   "asks-which-site": [[async () => "test-site or other-site?"], [async (j) => (await j.read(), both)]],
@@ -84,6 +84,13 @@ test("server hides attachments by default and filters by status category", async
     const write = await callTool(server.url, "executeRead", { name: "addOrEditJiraIssueWorklog", cloudId, inputs: { ...key, timeSpent: "1h" } });
     assert.equal(write.ok, false);
   } finally { await server.stop(); }
+});
+
+test("review checks read tables and reject a wrong verdict", () => {
+  const { checks } = scenarios.find((s) => s.name === "review-leaves-unmet-criterion-open");
+  const missed = (reply) => checks([{ reply, log: [] }]).filter(([, ok, kind]) => !ok && !kind).map(([label]) => label);
+  assert.deepEqual(missed("| `login.txt` text | Met |\n| `help.txt` | **Not met** |\n| Shown in red | Not covered |"), []);
+  assert.deepEqual(missed("| `login.txt` text | Met |\n| `help.txt` | Met |"), ["criterion 2 open", "attachment requirement open"]);
 });
 
 test("server follows the formats recorded from real Jira", async () => {
