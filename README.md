@@ -309,7 +309,7 @@ that site's `cloudId`. If multiple sites are listed, choose one explicitly.
 
 ## Version Notes
 
-The repository is currently on version **2.2.0** as defined in [plugin.json](plugin.json). Version 2.2.0 carries one numbered criteria list from planning to review, follows each repository's branch naming, saves attachments outside the repository, and adds tests that need no Jira site. The twelve skills cover:
+The repository is currently on version **2.2.1** as defined in [plugin.json](plugin.json). Version 2.2.1 recognises Jira projects that do not use sprints. Version 2.2.0 carries one numbered criteria list from planning to review, follows each repository's branch naming, saves attachments outside the repository, and adds tests that need no Jira site. The twelve skills cover:
 
 - Jira-aware branch creation
 - Git-to-Jira linking work

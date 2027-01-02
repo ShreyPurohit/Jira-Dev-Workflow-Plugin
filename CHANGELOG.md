@@ -4,9 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.2.1] - 2027-01-02
+
 ### Fixed
 
-- `jira-sprint`: says when a project does not use sprints, instead of reporting an empty sprint. Found on a real Jira Kanban project.
+- `jira-sprint`: when a sprint search returns nothing or fails, checks the project's boards, so a project without sprints is not reported as an empty sprint. Found on a real Jira Kanban project.
+
+### Added
+
+- Tests: a scenario for projects without sprints, and the results of the first runs on real Jira Cloud.
 
 ## [2.2.0] - 2026-12-30
 
