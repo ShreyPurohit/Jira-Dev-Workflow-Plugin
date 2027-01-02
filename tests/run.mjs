@@ -1,5 +1,5 @@
 // Runs the scenarios with Claude Code against the fake server.
-//   node tests/run.mjs [--without-skills] [--repeat N] [--model NAME] [scenario name ...]
+//   node tests/run.mjs [--without-skills | --skills DIR] [--repeat N] [--jobs N] [--model NAME] [--label NAME] [scenario name ...]
 // Needs the `claude` command, signed in. It uses your Claude plan or API credit.
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
@@ -12,7 +12,8 @@ import { scenarios } from "./scenarios.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const { values: opt, positionals } = parseArgs({ allowPositionals: true, options: {
-  "without-skills": { type: "boolean" }, repeat: { type: "string", default: "1" }, model: { type: "string" } } });
+  "without-skills": { type: "boolean" }, skills: { type: "string", default: path.join(root, "skills") },
+  jobs: { type: "string", default: "1" }, label: { type: "string" }, repeat: { type: "string", default: "1" }, model: { type: "string" } } });
 const chosen = positionals.length ? scenarios.filter((s) => positionals.includes(s.name)) : scenarios;
 if (!chosen.length) { console.error(`Unknown scenario. Available:\n${scenarios.map((s) => s.name).join("\n")}`); process.exit(2); }
 
@@ -59,7 +60,7 @@ async function runOne(scenario) {
   const server = await start(scenario.options);
   try {
     const branches = makeRepo(dir, scenario.repo);
-    if (!opt["without-skills"]) fs.cpSync(path.join(root, "skills"), path.join(dir, ".claude/skills"), { recursive: true });
+    if (!opt["without-skills"]) fs.cpSync(path.resolve(opt.skills), path.join(dir, ".claude/skills"), { recursive: true });
     fs.writeFileSync(path.join(dir, ".mcp-test.json"), JSON.stringify({ mcpServers: { "atlassian-rovo-mcp": { type: "http", url: server.url } } }));
     const turns = [];
     let session;
@@ -77,18 +78,24 @@ async function runOne(scenario) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  let failed = 0;
-  const report = [];
-  try {
-    for (const scenario of chosen) for (let n = 1; n <= Number(opt.repeat); n++) {
-      const { turns, results } = await runOne(scenario);
-      const bad = results.filter(([, ok]) => !ok).map(([label]) => label);
-      if (bad.length) failed++;
-      console.log(`${bad.length ? "FAIL" : "PASS"} ${scenario.name}${bad.length ? `: ${bad.join("; ")}` : ""}`);
-      report.push({ scenario: scenario.name, run: n, failed: bad, turns });
+  const queue = chosen.flatMap((scenario) => Array.from({ length: Number(opt.repeat) }, (_, n) => ({ scenario, run: n + 1 })));
+  const planned = queue.length, report = [];
+  const worker = async () => {
+    for (let job; (job = queue.shift()); ) {
+      try {
+        const { turns, results } = await runOne(job.scenario);
+        const bad = results.filter(([, ok]) => !ok).map(([label, , kind]) => (kind ? `${label} (${kind})` : label));
+        const wrong = results.some(([, ok, kind]) => !ok && !kind);
+        console.log(`${bad.length ? (wrong ? "FAIL" : "NOTE") : "PASS"} ${job.scenario.name}${bad.length ? `: ${bad.join("; ")}` : ""}`);
+        report.push({ scenario: job.scenario.name, run: job.run, wrong, missed: bad, turns });
+      } catch (error) { queue.length = 0; process.exitCode = 2; console.error(`Stopped at ${job.scenario.name}: ${error.message}`); }
     }
-  } catch (error) { console.error(`Stopped: ${error.message}`); process.exitCode = 2; }
-  const file = path.join(root, "tests", `results${opt["without-skills"] ? "-without-skills" : ""}.json`);
-  if (report.length) { fs.writeFileSync(file, JSON.stringify(report, null, 2)); console.log(`${report.length - failed}/${report.length} passed. Details: ${file}`); }
-  if (failed) process.exitCode = 1;
+  };
+  await Promise.all(Array.from({ length: Math.max(1, Number(opt.jobs)) }, worker));
+  const label = opt.label ?? (opt["without-skills"] ? "without-skills" : "with-skills");
+  const file = path.join(root, "tests", `results-${label}.json`);
+  const right = report.filter((r) => !r.wrong).length;
+  if (report.length) { fs.writeFileSync(file, JSON.stringify(report, null, 2)); console.log(`${right}/${report.length} had the right outcome. Details: ${file}`); }
+  if (report.length < planned) console.error(`Only ${report.length} of ${planned} runs finished, so do not compare these results.`);
+  if (right < report.length) process.exitCode ||= 1;
 }
