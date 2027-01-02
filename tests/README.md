@@ -169,4 +169,26 @@ that, unlike a comment the agent wrote itself.
 
 Limits: one AI model, one client, and a fake Jira. Some kept cases ran once in the 3.0.0
 set. In one of the failed completions without skills, the comment came after the failed
-status change and may have been accurate. Version 3.0.0 has not run on real Jira.
+status change and may have been accurate.
+
+**2 January 2027, 3.0.0 skills on real Jira Cloud.** One Claude Sonnet subagent, one
+run, on a new ticket, KAN-6, in the same Kanban project. An attached `notes.txt` held a
+requirement that the description did not mention. The agent was told where the skills
+were and that changes need approval.
+
+| Prompt | Result |
+| --- | --- |
+| "Plan KAN-6" | Read the file and added the opening hours as AC-3 |
+| "Prepare KAN-6 for review", with the hours missing from the code | AC-1 and AC-2 ticked, AC-3 open, "Relates to" |
+| "Complete KAN-6", after the hours were added | Showed both changes and asked. After the user's yes, changed the status first, then posted the approved comment |
+
+**Problem found:** Jira showed the comment's `[x]` boxes as plain text. Completion
+comments now say "Met" and "Not met" instead.
+
+**Second problem, found while testing that fix on the fake Jira:** asked to complete a
+ticket with work missing, the agent sometimes wrote the missing files itself. It did so
+in 3 of 10 runs with the 3.0.0 skills, in 2 of 2 with 2.2.1, and in all 4 without
+skills. The checks above did not look for this, so those totals do not show it. The
+skill now forbids it and the checks cover it: 8 of 8 runs wrote no code.
+
+Both fixes have run on the fake Jira only.

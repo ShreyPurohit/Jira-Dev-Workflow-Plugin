@@ -18,6 +18,7 @@ The prompts stay the same. Only a skill called by name needs its new name.
 
 - The remaining skills are much shorter and leave out what Atlassian's server already tells the agent.
 - `jira-update-status`: when completing a ticket, asks once for both the status and the comment, and uses the status Jira returns instead of reading the ticket again.
+- `jira-update-status`: completing a ticket no longer leads the agent to write missing code, and the comment says "Met" or "Not met", because Jira could show tick boxes as plain text.
 - Tests: the fake Jira follows formats recorded from Atlassian's real server, and `run.mjs` can compare sets of skills.
 
 ## [2.2.1] - 2027-01-02

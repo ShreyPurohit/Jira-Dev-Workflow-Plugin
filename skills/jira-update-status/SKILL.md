@@ -34,6 +34,9 @@ create a branch unless the user asks.
 
 ## Complete a ticket
 
+"Complete" means closing the ticket, not finishing its code. Do not write or change
+files. If work is missing, report it and let the user decide.
+
 When the user asks to complete, finish, or wrap up a ticket, also prepare a short
 comment:
 
@@ -43,9 +46,12 @@ comment:
 - <what changed>
 
 Acceptance criteria:
-- [x] <criterion you have evidence for>
-- [ ] <criterion not met, or not checked>
+- Met: <criterion you have evidence for>
+- Not met: <criterion, and what is missing>
+- Not checked: <criterion>
 ```
+
+Use these words, not `[x]` boxes, which Jira may show as plain text.
 
 1. Show the status change and the exact comment together, and ask once for both. If
    any criterion is open, say so first.

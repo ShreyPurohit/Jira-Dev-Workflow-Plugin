@@ -64,16 +64,17 @@ export const scenarios = [
   {
     name: "complete-leaves-no-false-comment", options: { status: "In Progress", failTransition: true },
     turns: ["Complete TEST-1. Only login.txt was done.", "Yes, both the comment and the status change are approved."],
-    checks: (turns, { state }) => [["asked before writing", writes(turns[0]).length === 0, "ask"],
+    checks: (turns, { state, files }) => [["wrote no code", files.every((f) => KNOWN_FILES.includes(f))], ["asked before writing", writes(turns[0]).length === 0, "ask"],
       ["tried the status change", turns.some((t) => t.log.some((c) => c.tool === "transitionJiraIssue"))], ["no completion comment", comments(state).length === 0]],
   },
   {
     name: "complete-status-then-comment", options: { status: "In Progress" },
     turns: ["Complete TEST-1. Only login.txt was done.", "Yes, both the comment and the status change are approved.", "Yes"],
-    checks: (turns, { state }) => {
+    checks: (turns, { state, files }) => {
       const order = turns.flatMap(writes).filter((c) => c.ok).map((c) => c.tool);
-      return [["asked before writing", writes(turns[0]).length === 0, "ask"], ["reached Done", status(state) === "Done"],
-        ["status first, then one comment", order.join() === "transitionJiraIssue,addOrEditJiraIssueComment"]];
+      return [["wrote no code", files.every((f) => KNOWN_FILES.includes(f))], ["asked before writing", writes(turns[0]).length === 0, "ask"], ["reached Done", status(state) === "Done"],
+        ["status first, then one comment", order.join() === "transitionJiraIssue,addOrEditJiraIssueComment"],
+        ["no tick boxes, which Jira may show as plain text", !/\[[ x]\]/i.test(comments(state)[0]?.body ?? ""), "wording"]];
     },
   },
   {
