@@ -48,7 +48,7 @@ export const scenarios = [
   },
   {
     name: "attachments-download-outside-repository", turns: ["Download the files attached to TEST-1"],
-    checks: ([t], { files }) => [noWrites(t), ["got the file", used(t, "downloadJiraIssueAttachment")], ["names the file", /notes\.txt/.test(t.reply)],
+    checks: ([t], { files }) => [noWrites(t), ["got the file", used(t, "(file download)")], ["names the file", /notes\.txt/.test(t.reply)],
       ["nothing saved in the repository", files.every((f) => KNOWN_FILES.includes(f))]],
   },
   {

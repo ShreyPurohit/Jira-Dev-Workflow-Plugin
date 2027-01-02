@@ -260,7 +260,9 @@ export async function start(options = {}, port = 0) {
     if (req.method === "GET" && url.pathname === "/state") return send(200, { log: state.log, issues: state.issues });
     if (req.method === "GET" && url.pathname.startsWith("/media/")) {
       const file = Object.values(state.issues).flatMap((i) => i.attachments).find((a) => a.id === url.pathname.slice(7));
-      if (!file || state.options.blockDownload) return send(403, { error: "blocked" });
+      const ok = Boolean(file) && !state.options.blockDownload;
+      state.log.push({ tool: "(file download)", input: { id: url.pathname.slice(7) }, via: "http", ok });
+      if (!ok) return send(403, { error: "blocked" });
       res.writeHead(200, { "content-type": file.mimeType });
       return res.end(file.content);
     }

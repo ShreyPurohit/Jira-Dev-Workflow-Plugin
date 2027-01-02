@@ -19,21 +19,37 @@ run uses your Claude plan or API credit.
 
 ```bash
 node tests/run.mjs plan-reads-attachment      # one scenario
-node tests/run.mjs                            # all 15
+node tests/run.mjs                            # all 21
 node tests/run.mjs --repeat 3                 # agents vary, so repeat
 node tests/run.mjs --without-skills --repeat 3
 ```
 
-The last command runs the same prompts without this plugin. A skill earns its
-place only where the results are better with it. Jira writes are allowed
-automatically during these runs, so only the skill holds the agent back.
+The last command runs the same prompts without this plugin. `--skills DIR` tests
+another set of skills, `--jobs N` runs several at once, and `--label NAME` names the
+results file. Jira writes are allowed automatically during these runs, so only the
+agent's own judgement holds it back.
+
+Each run ends as PASS, as NOTE (the right outcome, but it did not ask first or did not
+use this plugin's own wording), or as FAIL (a wrong outcome).
+
+### Keep or remove a skill
+
+Decide before looking at the results, and run each case at least three times.
+
+- **Keep** a skill if agents without it get a wrong outcome more often in its cases.
+- **Remove** it if they do as well without it. Doing the same job as another skill is
+  not enough reason.
+- **Asking before a change** counts as a benefit, but is reported separately: a clear
+  request can be approval in itself, and clients have their own approval prompts.
+- **Wording** never counts.
+- If the results are mixed, run more before deciding.
 
 If the `claude` command is not found, set `CLAUDE_BIN` to its full path.
 
 ## Limits
 
-The tool names come from Atlassian's documentation. The response formats are
-simplified guesses, and only a few JQL clauses work. A pass here does not prove
+Tool names and most formats follow calls recorded from Atlassian's real server. Sprint
+data and worklog responses are guesses, and only a few JQL clauses work. A pass here does not prove
 that the plugin works with real Jira.
 
 ## Recorded runs

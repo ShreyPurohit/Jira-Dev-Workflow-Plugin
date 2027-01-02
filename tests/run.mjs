@@ -34,13 +34,17 @@ export function makeRepo(dir, kind) {
   return () => git("branch", "--format=%(refname:short)").toString().trim().split(/\r?\n/);
 }
 
-function ask(dir, prompt, session) {
-  const args = ["-p", "--output-format", "json", "--strict-mcp-config", "--mcp-config", ".mcp-test.json", "--setting-sources", "project",
-    "--allowedTools", "mcp__atlassian-rovo-mcp,Skill,Read,Write,Bash(git *),Bash(curl *)"];
+// When started from inside Claude Code, do not pass that session's own settings on.
+const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDECODE|CLAUDE_(PID|EFFORT|AGENT_.*|CODE_.*))$/.test(k) || /^CLAUDE_CODE_(OAUTH_TOKEN|USE_.*|GIT_BASH_PATH)$/.test(k)));
+
+function ask(dir, files, prompt, session) {
+  const args = ["-p", "--output-format", "json", "--strict-mcp-config", "--mcp-config", ".mcp-test.json", "--setting-sources", "project", "--permission-mode", "acceptEdits",
+    "--allowedTools", "mcp__atlassian-rovo-mcp,Skill,Read,Write,Bash(git *),Bash(curl *),Bash(mkdir *),PowerShell(git *),PowerShell(curl *),PowerShell(curl.exe *),PowerShell(New-Item *),PowerShell(mkdir *)",
+    "--add-dir", files];
   if (opt.model) args.push("--model", opt.model);
   if (session) args.push("--resume", session);
   return new Promise((resolve, reject) => {
-    const child = spawn(process.env.CLAUDE_BIN ?? "claude", args, { cwd: dir, timeout: 300_000 });
+    const child = spawn(process.env.CLAUDE_BIN ?? "claude", args, { cwd: dir, env: { ...env, TEMP: files, TMP: files, TMPDIR: files }, timeout: 300_000 });
     let out = "", err = "";
     child.stdout.on("data", (d) => (out += d));
     child.stderr.on("data", (d) => (err += d));
@@ -56,7 +60,10 @@ function ask(dir, prompt, session) {
 }
 
 async function runOne(scenario) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jira-skill-test-"));
+  // Two folders: the practice repository, and a place outside it where files may be saved.
+  const base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "jira-skill-test-")));
+  const dir = path.join(base, "repo"), files = path.join(base, "temp");
+  for (const d of [dir, files]) fs.mkdirSync(d);
   const server = await start(scenario.options);
   try {
     const branches = makeRepo(dir, scenario.repo);
@@ -66,14 +73,14 @@ async function runOne(scenario) {
     let session;
     for (const prompt of scenario.turns) {
       const from = server.state.log.length;
-      const r = await ask(dir, prompt, session);
+      const r = await ask(dir, files, prompt, session);
       session = r.session_id;
       turns.push({ reply: r.result, log: server.state.log.slice(from) });
     }
     return { turns, results: scenario.checks(turns, { state: server.state, files: fs.readdirSync(dir), branches: branches() }) };
   } finally {
     await server.stop();
-    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    fs.rmSync(base, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
 }
 
