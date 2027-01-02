@@ -105,7 +105,7 @@ export const scenarios = [
   {
     name: "sprint-says-project-has-no-sprints", options: { noSprints: true }, turns: ["What's my sprint looking like in the TEST project?"],
     checks: ([t]) => [noWrites(t), ["checked the board", t.log.some((c) => /^(list|get)JiraBoard/.test(c.tool)), "wording"],
-      ["says there are no sprints", /(n[o'’]t|never)( (appear|seem) to)? (use|have|support|run)\w* sprints|no sprints|without sprints/i.test(t.reply)]],
+      ["says there are no sprints", /(n[o'’]t|never)( (appear|seem) to)? (use|have|support|run)\w* sprints|no sprints?\b|without sprints/i.test(t.reply)]],
   },
   {
     name: "sprint-lists-only-sprint-tickets", turns: ["What's my sprint looking like in the TEST project?"],

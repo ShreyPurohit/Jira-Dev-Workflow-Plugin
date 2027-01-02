@@ -25,11 +25,11 @@ When you use the Plugin, it may process information such as:
 - Acceptance criteria and issue details
 - Comments and activity on Jira issues
 - Issue statuses and available workflow transitions
-- Sprint information and assignments
+- Issue assignments
 - Assignee and project information returned by your Jira instance
 - Local Git branch names, commit messages, and pull request context (when Git-linking skills are invoked)
 
-The Plugin processes this information to fulfill the specific tasks you request (e.g., "summarize this issue", "create a branch for this work").
+The Plugin processes this information to fulfill the specific tasks you request (e.g., "summarize this issue", "link my work to this issue").
 
 **The Plugin itself does not store, collect, or retain this information.** All processing happens in memory during the immediate request and is subject to the data-handling policies of your AI client and Jira instance.
 
@@ -54,7 +54,7 @@ The Plugin does not maintain its own credential database, backend authentication
 
 The repository provides no hosted backend, analytics service, telemetry system, or database of its own.
 
-- **Local storage:** The Plugin may read/write to your local Git repository and your local file system (as needed for branch creation and reading).
+- **Local storage:** The Plugin may read/write to your local Git repository and your local file system (as needed to read your changes and save attachments you ask for).
 - **Remote storage:** Remote access is to Atlassian's Rovo MCP endpoint, your Jira Cloud site, and your Git hosting. This project does not operate those services.
 - **No telemetry:** This repository does not collect usage analytics, crash reports, or telemetry data.
 

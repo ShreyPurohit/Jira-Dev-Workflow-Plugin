@@ -4,6 +4,22 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+Five skills instead of twelve. Each skill was compared with agents that had no skills.
+
+### Removed (breaking)
+
+- `jira-read`, `jira-sprint`, `jira-worklog`, and `jira-branch`. Agents got the same results in our tests using only Atlassian's server. Without them, the agent may log time or create a branch without asking first, so keep your client's approval prompts on.
+- `jira-start-work` and `jira-complete` are now part of `jira-update-status`.
+- `jira-link-work` is now part of `jira-comment`.
+
+The prompts stay the same. Only a skill called by name needs its new name.
+
+### Changed
+
+- The remaining skills are much shorter and leave out what Atlassian's server already tells the agent.
+- `jira-update-status`: when completing a ticket, asks once for both the status and the comment, and uses the status Jira returns instead of reading the ticket again.
+- Tests: the fake Jira follows formats recorded from Atlassian's real server, and `run.mjs` can compare sets of skills.
+
 ## [2.2.1] - 2027-01-02
 
 ### Fixed

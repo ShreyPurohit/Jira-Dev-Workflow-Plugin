@@ -139,22 +139,34 @@ Still not covered on real Jira: agents that are not reminded about approval, Scr
 projects, custom workflows, and clients other than Claude Code. The manual checklist
 is still open.
 
-**2 January 2027, comparing skill sets (incomplete).** `run.mjs` with Claude Sonnet on
-the fake Jira, all 21 cases, one complete round. Rounds 2 and 3 stopped at a usage
-limit, so the "at least three runs" rule is **not met** and nothing is decided.
+**2 January 2027, comparing skill sets for 3.0.0.** `run.mjs` with Claude Sonnet in
+Claude Code, on the fake Jira. One round of all 21 cases in each set, then repeats of
+the cases that decide what stays. Three checks were corrected after round one, because
+they rejected acceptable replies, and the saved replies were scored again.
 
-| Set | Right outcome, by the checks | After reading the failed replies |
+| Set | Round one | All runs |
 | --- | --- | --- |
-| No skills | 11 of 21 | 12 of 21 |
-| 2.2.1, 12 skills | 21 of 21 | 21 of 21 |
-| 3.0.0 draft, 5 skills | 19 of 21 | 21 of 21 |
+| No skills | 12 of 21 | 21 of 36 |
+| 2.2.1, 12 skills | 21 of 21 | 22 of 22 |
+| 3.0.0, 5 skills | 21 of 21 | 54 of 54 |
 
-Without skills, agents never noticed the attachment when planning or reviewing, posted
-the completion comment before changing the status, and wrote code when asked to start
-or complete a ticket.
+The sets did not run the same cases equally often, so compare the last column case by
+case, not as a total. One 3.0.0 reply, "TEST has no sprint field", first failed a check
+on its wording, which now accepts it.
 
-To fix before the next run, because these checks reject acceptable replies:
+| Skill | Right outcome without it | Decision |
+| --- | --- | --- |
+| `jira-plan` | 0 of 5, including one plan that continued into a review | Keep |
+| `jira-review-prep` | 0 of 4 | Keep |
+| `jira-update-status` (completing) | 0 of 4 | Keep, and merge `jira-start-work` and `jira-complete` |
+| `jira-comment` | 6 of 6, but it posted its own text unseen in 3 of 3 | Keep for asking first, and merge `jira-link-work` |
+| `jira-attachments` | 3 of 3 | **Exception to the rule:** kept as the shared download steps for the two skills above |
+| `jira-read`, `jira-sprint`, `jira-worklog`, `jira-branch` | 23 of 23, tested with the five skills installed | Remove |
 
-- `asks-which-site`: reading both sites and naming them is fine. Only a write is not.
-- `sprint-says-project-has-no-sprints`: accept "doesn't appear to use sprints".
-- `review-*` and `plan-criteria-*`: accept a table as well as tick boxes.
+Without `jira-worklog` and `jira-branch`, agents logged time and created the branch
+without asking, in every run. That was accepted because the user had asked for exactly
+that, unlike a comment the agent wrote itself.
+
+Limits: one AI model, one client, and a fake Jira. Some kept cases ran once in the 3.0.0
+set. In one of the failed completions without skills, the comment came after the failed
+status change and may have been accurate. Version 3.0.0 has not run on real Jira.

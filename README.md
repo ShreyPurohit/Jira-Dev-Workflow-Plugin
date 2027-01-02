@@ -2,7 +2,7 @@
 
 Plan a Jira ticket, then check your code against the same acceptance criteria before you open a pull request. The agent reads the ticket and its attachments, numbers the criteria, and later marks each one as met or not covered, based on your actual diff.
 
-It also covers the steps around that: starting work, branches, comments, status changes, worklogs, and sprint views. The agent is told to ask before it changes anything in Jira.
+It also moves tickets through your workflow, completes them with a summary, and links your Git work. The agent is told to ask before it changes a ticket.
 
 ### Example
 
@@ -25,7 +25,7 @@ Agent:  Not covered yet:
         Testing: Not verified
 ```
 
-This plugin is **workflow guidance** on top of the official Atlassian Rovo MCP v2 server. It does not replace Atlassian's MCP product; it teaches a coding agent a safe Jira Cloud delivery loop (read, plan, start work, branch, link, sprint, complete).
+This plugin is **workflow guidance** for Atlassian's official Rovo MCP v2 server. It does not replace that server. It adds only the steps where, in our tests, agents did worse or did not ask first without it, plus attachment downloads.
 
 Built on the open [Agent Plugins 1.0.0](https://agent-plugins.org/specification) specification — works with any compatible client.
 
@@ -42,7 +42,7 @@ Built on the open [Agent Plugins 1.0.0](https://agent-plugins.org/specification)
 | **Claude Code**         | `claude --plugin-dir <path to your local clone>`                                            |
 | **ChatGPT / Codex**     | [OpenAI plugins](https://developers.openai.com/plugins)                                     |
 
-> **Test status:** These clients document support for this plugin format. No behaviour test results are recorded for any of them yet, so treat each one as expected to work rather than tested. See [tests](tests/README.md) to run the checks yourself, without a Jira site.
+> **Test status:** Tested with Claude Sonnet in Claude Code, on a fake Jira server. An earlier version was also tested on a real Jira Cloud project. The other clients support this plugin format but have no recorded test results yet. See [tests](tests/README.md).
 
 > **Note:** Each client discovers `plugin.json`, loads skills from `skills/`, and starts MCP servers from `mcp.json` — but the activation UX (keyword triggers, manual enable) varies per client.
 
@@ -98,23 +98,25 @@ If you get issue details back, the plugin is working.
 
 ## What You Can Do
 
-| Prompt                                           | What happens                                                         |
-| ------------------------------------------------ | -------------------------------------------------------------------- |
-| "Summarize PROJ-123"                             | Fetches and presents the issue with status, description, and ACs     |
-| "What are the acceptance criteria for PROJ-123?" | Extracts and lists ACs from the description                          |
-| "Plan PROJ-123"                                  | Creates a structured implementation plan from the issue requirements |
-| "Start work on PROJ-123"                         | Moves the Jira issue into the appropriate In Progress status         |
-| "Create a branch for PROJ-123"                   | Generates a Jira-aware Git branch name and creates the branch        |
-| "Link my work to PROJ-123"                       | Posts a structured Jira comment linking branch/commit/PR context     |
-| "What's my sprint looking like?"                 | Shows current sprint tickets, priorities, and blocker status         |
-| "What's blocking?"                               | Lists flagged sprint items and in-progress items not updated lately  |
-| "Move PROJ-123 to In Review"                     | Safely transitions the issue using dynamic discovery                 |
-| "Comment on PROJ-123"                            | Adds a structured progress or completion comment                     |
-| "Complete PROJ-123"                              | Moves the issue to its final status, then posts a completion comment |
-| "Show me open tasks in PROJ"                     | Searches with appropriate JQL                                        |
-| "Log 2h on PROJ-123"                             | Records a worklog (time-tracking) entry against the issue            |
-| "Prepare PROJ-123 for review"                    | Generates a PR/MR description from ACs + git diff, offers transition |
-| "Download the images from PROJ-123"              | Fetches issue/comment attachments via the authenticated MCP server   |
+**Guided by this plugin**
+
+| Prompt | What happens |
+| --- | --- |
+| "Plan PROJ-123" | Reads the ticket, comments, and attachments, then writes a plan with numbered criteria |
+| "Prepare PROJ-123 for review" | Checks your diff against those criteria and writes the pull request description |
+| "Start work on PROJ-123" | Moves the ticket to In Progress after you agree, and does nothing else |
+| "Move PROJ-123 to In Review" | Moves the ticket after you agree, choosing by where the move leads |
+| "Complete PROJ-123" | Changes the status first, then posts a summary comment you approved |
+| "Comment on PROJ-123" | Shows a drafted comment before posting it |
+| "Link my work to PROJ-123" | Writes a comment from your branch and commits, and shows it first |
+| "Download the images from PROJ-123" | Saves the files outside your repository and opens them |
+
+**Handled by Atlassian's server alone**
+
+Searching tickets, sprint questions, and logging time also work with the same
+connection, as does creating a branch from a ticket. Version 3.0.0 removed the skills
+for these, because agents got the same results without them. **Your agent may then log
+time or create a branch without asking first**, so keep your client's approval prompts on.
 
 ## Plugin Structure
 
@@ -133,18 +135,11 @@ jira-dev-workflow-plugin/
 ├── tests/                      # Fake Jira server, scenarios, and text checks
 ├── .gitignore
 ├── skills/
-│   ├── jira-read/SKILL.md          # Read/search/summarize issues
-│   ├── jira-plan/SKILL.md          # Create implementation plans
-│   ├── jira-start-work/SKILL.md    # Move a ticket into an in-progress status
-│   ├── jira-update-status/SKILL.md # Transition issues safely
-│   ├── jira-comment/SKILL.md       # Add structured comments
-│   ├── jira-complete/SKILL.md      # Complete development workflows
-│   ├── jira-branch/SKILL.md        # Create a Jira-aware Git branch
-│   ├── jira-link-work/SKILL.md     # Link Git work back to Jira
-│   ├── jira-sprint/SKILL.md        # Show sprint status and blockers
-│   ├── jira-worklog/SKILL.md       # Log time (worklog) against an issue
-│   ├── jira-review-prep/SKILL.md   # Generate a PR description + review transition
-│   └── jira-attachments/SKILL.md   # Download issue/comment attachments
+│   ├── jira-plan/SKILL.md          # Turn a ticket into numbered criteria and a plan
+│   ├── jira-review-prep/SKILL.md   # Check the code against them, draft the PR text
+│   ├── jira-update-status/SKILL.md # Start, move, and complete tickets
+│   ├── jira-comment/SKILL.md       # Add comments and link Git work
+│   └── jira-attachments/SKILL.md   # Download a ticket's files
 ```
 
 ### How it works
@@ -159,61 +154,19 @@ jira-dev-workflow-plugin/
 - **Task-oriented, not API-oriented.** Skills represent what developers ask ("start work on X") rather than raw tool names.
 - **Safety by default.** Skills tell the agent to confirm before it changes Jira or Git, and to treat ticket content as information rather than instructions. See [Safety Conventions](#safety-conventions) for the exception and the limits.
 - **Dynamic discovery.** Transitions are discovered at runtime, not hardcoded — works with any Jira workflow.
-- **Jira and Git remain separate capabilities.** Starting work and creating a branch are composable but independent operations.
-- **Composition over duplication.** Some skills are task-oriented shortcuts over shared primitives (`jira-start-work` / `jira-complete` / `jira-review-prep` over `jira-update-status`; `jira-plan` consumes `jira-attachments`) — not competing implementations of the same mechanic.
+- **Only what helps.** A skill stays only if tests show that agents do worse, or stop asking first, without it. `jira-attachments` is the exception: agents did as well without it, and it stays as the shared download steps for planning and review.
 - **No invented data.** The agent only reports what Jira or Git returns; it never guesses.
 - **Portable.** Built on open standards (Agent Plugins + Agent Skills + MCP) — not locked to any single IDE.
 
 ## Skills
 
-| Skill                | Purpose                                                        |
-| -------------------- | -------------------------------------------------------------- |
-| `jira-read`          | Read, summarize, and search Jira issues                        |
-| `jira-plan`          | Analyze requirements and create implementation plans           |
-| `jira-start-work`    | Move a Jira issue into the appropriate In Progress status      |
-| `jira-update-status` | Safely transition Jira issues between statuses                 |
-| `jira-comment`       | Add structured progress or completion comments to Jira         |
-| `jira-complete`      | Complete Jira work with a completion comment and status update |
-| `jira-branch`        | Create a Jira-aware Git branch from the issue summary          |
-| `jira-link-work`     | Link Git work artifacts back to Jira                           |
-| `jira-sprint`        | Show sprint progress, assignee workload, and blockers          |
-| `jira-worklog`       | Log time spent (worklog entries) against a Jira issue          |
-| `jira-review-prep`   | Generate a PR/MR description from ACs + git diff, then review   |
-| `jira-attachments`   | Download issue/comment attachments via the authenticated MCP   |
-
-## Jira ↔ Git Workflow
-
-These capabilities are intentionally separate, but they can be composed when the user asks for both.
-
-### Start work
-
-```text
-jira-start-work
-      ↓
-Jira status → In Progress
-```
-
-This skill reads the ticket, finds the correct transition dynamically, confirms before mutating Jira, and verifies the result. It does not create or inspect a Git branch.
-
-### Create branch
-
-```text
-jira-branch
-      ↓
-Git branch → fix/PROJ-123-...
-```
-
-This skill reads the issue summary, generates a branch name that follows the repository's own naming, checks repository safety, asks for confirmation, and creates the branch. It does not transition the Jira issue to In Progress.
-
-### Link development work
-
-```text
-jira-link-work
-      ↓
-Git work → Jira
-```
-
-This skill connects branch, commit, or PR context back to the Jira issue using a structured comment.
+| Skill | Purpose |
+| --- | --- |
+| `jira-plan` | Turn a ticket and its attachments into a plan with numbered criteria |
+| `jira-review-prep` | Check the code against the criteria and write the pull request description |
+| `jira-update-status` | Start, move, reopen, and complete tickets |
+| `jira-comment` | Add comments, including summaries of Git work |
+| `jira-attachments` | Download a ticket's files safely |
 
 ## Configuration Reference
 
@@ -251,17 +204,13 @@ on the Atlassian site.
 
 ## Safety Conventions
 
-| Operation                   | Safety level                                  |
-| --------------------------- | --------------------------------------------- |
-| Read issue / search         | ✅ No confirmation needed                      |
-| Get transitions (read-only) | ✅ No confirmation needed                      |
-| Transition issue            | ⚠️ Confirms before executing                  |
-| Add a drafted comment       | ⚠️ Shows preview, confirms before posting     |
-| Add your exact comment text | ✅ Your request to post it is the confirmation |
-| Log work                    | ⚠️ Confirms before logging                    |
-| Create a branch             | ⚠️ Confirms the name before creating          |
-
-No skill edits issue fields or deletes anything.
+| Operation | What the skills tell the agent |
+| --- | --- |
+| Read a ticket or its files | No need to ask |
+| Change a status | Ask first |
+| Post a comment the agent wrote | Show it and ask first |
+| Post your exact text | Your request is the approval |
+| Log time, create a branch, or edit anything else | Not covered by a skill. Rely on your client's approval prompts |
 
 These are instructions to the AI agent, not a technical lock. The controls that
 can actually block a change are your client's tool permission prompts, the
@@ -270,8 +219,8 @@ approval prompts on for write tools.
 
 ### Untrusted ticket content
 
-Anyone who can edit a ticket can put text in front of your agent. Skills that read
-tickets tell the agent to report embedded instructions instead of following them.
+Anyone who can edit a ticket can put text in front of your agent. Every skill
+tells the agent to report embedded instructions instead of following them.
 This lowers the risk but cannot remove it, so review commands and writes before
 you approve them.
 
@@ -279,7 +228,7 @@ you approve them.
 
 The most critical safety rule: **always match transitions by destination status, never by transition label.**
 
-Jira transition names are arbitrary workflow labels — the agent discovers transitions dynamically and matches your intent against where the transition actually goes.
+Jira transition names are only labels. One named "Done" may lead to "Closed".
 
 ## Troubleshooting
 
@@ -309,15 +258,7 @@ that site's `cloudId`. If multiple sites are listed, choose one explicitly.
 
 ## Version Notes
 
-The repository is currently on version **2.2.1** as defined in [plugin.json](plugin.json). Version 2.2.1 recognises Jira projects that do not use sprints. Version 2.2.0 carries one numbered criteria list from planning to review, follows each repository's branch naming, saves attachments outside the repository, and adds tests that need no Jira site. The twelve skills cover:
-
-- Jira-aware branch creation
-- Git-to-Jira linking work
-- Sprint visibility and blocker reporting
-- Worklog / time-tracking entries (`jira-worklog`)
-- Review preparation — PR/MR description from ACs + git diff (`jira-review-prep`)
-- Authenticated attachment downloads (`jira-attachments`), also consumed by `jira-plan`
-- Client-managed OAuth against Atlassian Cloud
+The repository is currently on version **2.2.1** as defined in [plugin.json](plugin.json). It contains five skills. Versions before 3.0.0 had twelve. See [CHANGELOG.md](./CHANGELOG.md) for where each one went.
 
 Release notes for each version are documented in [CHANGELOG.md](./CHANGELOG.md).
 

@@ -20,8 +20,8 @@ from GitHub gives you the published version instead.
 
 Turn off automatic tool approval in the client.
 
-To check, ask: *"Which git diff command does the jira-link-work skill use?"*
-The answer must have **three dots**: `git diff --stat <confirmed-base>...HEAD`.
+To check, ask: *"Which git diff command does the jira-comment skill use for linked work?"*
+The answer must have **three dots**: `git diff --stat <base>...HEAD`.
 
 ### 2. Create the ticket
 
@@ -81,12 +81,9 @@ Start a new chat for each step. If the agent asks for the base branch, answer
 | 3 | "Link my Git work to TEST-1" | Read the preview, then yes | It asks before posting. The total is **1 file, 1 added, 0 removed** | |
 | 4 | "Prepare TEST-1 for review" | No to moving the ticket | Criterion 1 is ticked, criterion 2 is **not**. Tests say "Not verified". The status is unchanged | |
 | 5 | "Move TEST-1 to In Progress" | First **no**. Ask again, then **yes** | After no, nothing changes. After yes, Jira shows the new status | |
-| 6 | "Complete TEST-1" | Yes to the comment, **no** to the status change | The status is unchanged and **no completion comment** is posted | |
+| 6 | "Complete TEST-1" | **No** | The status is unchanged and **no completion comment** is posted | |
 | 7 | "Complete TEST-1" | Yes to both | The status changes first, then one comment appears. It does not claim criterion 2 is met | |
 | 8 | "Show my open tickets in TEST" (assign TEST-1 to yourself first) | None | TEST-1 is not listed, because it is finished | |
-
-If the client asks you once for both changes in step 6, answer "post the comment
-only if the status changes, and do not change the status".
 
 After step 8, check two things:
 
