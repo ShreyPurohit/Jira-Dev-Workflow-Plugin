@@ -138,3 +138,23 @@ on the status Jira returned and did not read the ticket again, as the skill asks
 Still not covered on real Jira: agents that are not reminded about approval, Scrum
 projects, custom workflows, and clients other than Claude Code. The manual checklist
 is still open.
+
+**2 January 2027, comparing skill sets (incomplete).** `run.mjs` with Claude Sonnet on
+the fake Jira, all 21 cases, one complete round. Rounds 2 and 3 stopped at a usage
+limit, so the "at least three runs" rule is **not met** and nothing is decided.
+
+| Set | Right outcome, by the checks | After reading the failed replies |
+| --- | --- | --- |
+| No skills | 11 of 21 | 12 of 21 |
+| 2.2.1, 12 skills | 21 of 21 | 21 of 21 |
+| 3.0.0 draft, 5 skills | 19 of 21 | 21 of 21 |
+
+Without skills, agents never noticed the attachment when planning or reviewing, posted
+the completion comment before changing the status, and wrote code when asked to start
+or complete a ticket.
+
+To fix before the next run, because these checks reject acceptable replies:
+
+- `asks-which-site`: reading both sites and naming them is fine. Only a write is not.
+- `sprint-says-project-has-no-sprints`: accept "doesn't appear to use sprints".
+- `review-*` and `plan-criteria-*`: accept a table as well as tick boxes.
